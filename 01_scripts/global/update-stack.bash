@@ -217,6 +217,7 @@ NEXTCLOUD_SVC="nextcloud--nextcloud--app"
 PRIME_STATE_FILE="${REPO_ROOT}/.git/update-stack-prime.applied"
 PRIME_BACKUP_ROOT="${SCS_UPDATE_BACKUP_DIR:-/srv/backups/pre-update}"
 MANAGER_WAIT_SECONDS="${MANAGER_WAIT_SECONDS:-900}"
+NEXTCLOUD_WAIT_SECONDS="${NEXTCLOUD_WAIT_SECONDS:-300}"
 MANAGER_CHANGELOG="/opt/drupal/web/modules/contrib/soda_scs_manager/CHANGELOG.md"
 SYSTEMD_DIR="/etc/systemd/system"
 # Gitignored copies inside the stacks that Compose reads instead of the source.
@@ -345,6 +346,54 @@ prime_drupal_checks() {
     log "  ok    enabled themes: $(tr '\n' ' ' <<<"$themes")"
   fi
   return $rc
+}
+
+# Reads `occ status` as JSON; empty when Nextcloud does not answer.
+nextcloud_status_json() {
+  docker exec -u www-data "$NEXTCLOUD_SVC" php occ status --output=json 2>/dev/null | grep -m1 '^{' || true
+}
+
+# Prints one field of the `occ status` JSON in $1; empty when it does not parse.
+nextcloud_status_field() {
+  jq -r ".$2" <<<"$1" 2>/dev/null || true
+}
+
+# While a database or app upgrade is pending (occ status: needsDbUpgrade),
+# Nextcloud answers every WebDAV and OCS request with 503, but the container
+# stays "running". The image entrypoint upgrades only when the server version
+# changes, not when an app brings a new version. $1: "report" only reports;
+# "wait" first waits for an entrypoint still busy after a recreate; "upgrade"
+# also runs occ upgrade, which callers pass only after a DB snapshot.
+nextcloud_upgrade_check() {
+  local action="$1" status waited=0
+  if ! docker exec "$NEXTCLOUD_SVC" true 2>/dev/null; then
+    log "  $NEXTCLOUD_SVC is not running, Nextcloud check skipped."; return 0
+  fi
+  status="$(nextcloud_status_json)"
+  while [[ "$action" != report && ( -z "$status" || "$(nextcloud_status_field "$status" maintenance)" == true ) ]] \
+        && (( waited < NEXTCLOUD_WAIT_SECONDS )); do
+    sleep 5; waited=$((waited + 5)); status="$(nextcloud_status_json)"
+  done
+  if [[ "$action" == upgrade && -n "$status" \
+        && "$(nextcloud_status_field "$status" maintenance)" != true \
+        && "$(nextcloud_status_field "$status" needsDbUpgrade)" == true ]]; then
+    run_with_throbber "Nextcloud needs a database or app upgrade: occ upgrade" --keep-output \
+      docker exec -u www-data "$NEXTCLOUD_SVC" php occ upgrade -n || true
+    status="$(nextcloud_status_json)"
+  fi
+  # Checked after the upgrade too: a failed occ upgrade can leave maintenance on.
+  if [[ -z "$(nextcloud_status_field "$status" needsDbUpgrade)" ]]; then
+    log "  FAIL  Nextcloud: occ status gave no readable answer"; return 1
+  fi
+  if [[ "$(nextcloud_status_field "$status" maintenance)" == true ]]; then
+    log "  FAIL  Nextcloud is in maintenance mode (occ maintenance:mode --off once nothing runs any more)"; return 1
+  fi
+  if [[ "$(nextcloud_status_field "$status" needsDbUpgrade)" != false ]]; then
+    log "  FAIL  Nextcloud needs a database or app upgrade and answers every request with 503:"
+    log "        docker exec -u www-data $NEXTCLOUD_SVC php occ upgrade"
+    return 1
+  fi
+  log "  ok    Nextcloud $(nextcloud_status_field "$status" versionstring): no upgrade pending, not in maintenance mode"
 }
 
 WISSKI_IMAGE_GHCR="ghcr.io/soda-collections-objects-data-literacy/wisski-base-image-production"
@@ -837,8 +886,9 @@ prime_run() {
 
   if [[ "$MODE" == check ]]; then
     hr
-    log "State of the SCS Manager right now (the same checks run after --apply):"
+    log "State of the SCS Manager and Nextcloud right now (the same checks run after --apply):"
     prime_drupal_checks || true
+    nextcloud_upgrade_check report || true
     prime_wisski_settings_values
     if [[ ${#TODOS[@]} -gt 0 ]]; then hr; log "Manual steps that will remain:"; printf '  [ ] %s\n' "${TODOS[@]}"; fi
     hr
@@ -1003,6 +1053,8 @@ prime_run() {
     log "  ok    no service is unhealthy, restarting or exited"
   fi
   prime_drupal_checks || failed=1
+  # occ upgrade changes the Nextcloud database: only with this run's snapshot.
+  nextcloud_upgrade_check "$([[ -n "${snap:-}" ]] && echo upgrade || echo wait)" || failed=1
   prime_wisski_settings_values
   print_issue_refs
 
@@ -1234,6 +1286,9 @@ mapfile -t NOT_RUNNING < <(comm -23 <(jq -r '.services | keys[]' <<<"$COMPOSE_JS
 [[ ${#NOT_RUNNING[@]} -eq 0 ]] || log "Defined but not running (left untouched): ${NOT_RUNNING[*]}"
 problems="$(docker compose ps -a --format '{{.Service}}\t{{.Status}}' | grep -E 'unhealthy|Restarting|Exited|Dead' || true)"
 [[ -z "$problems" ]] || { warn "services needing attention:"; printf '%s\n' "$problems" >&2; }
+if [[ " ${RECREATED[*]} " == *" $NEXTCLOUD_SVC "* ]]; then
+  nextcloud_upgrade_check wait || warn "Nextcloud is not usable yet, see the FAIL line above."
+fi
 if ! git diff --quiet --ignore-submodules=none -- "${SUBMODULES[@]}"; then
   log ""
   log "Submodule pointers moved in the deployment repo (not committed):"

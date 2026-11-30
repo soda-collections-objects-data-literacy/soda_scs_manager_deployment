@@ -36,7 +36,7 @@ Paths A and B below remain the reference for what those steps do.
 5. builds and recreates the affected containers (table in [step 3](#3-recreate-the-containers-that-changed)),
 6. pulls the SCS Manager image and follows its log ([path B, step 5](#5-start-the-image-on-prime)), but only when the container has no module or theme bind mount,
 7. pulls the newest `wisski-base-image-production` SemVer tag onto the host (cache only; running WissKI stacks are not recreated),
-8. checks `docker compose ps`, `drush updatedb:status`, `drush scs:check --problems` and the enabled themes,
+8. checks `docker compose ps`, `drush updatedb:status`, `drush scs:check --problems`, the enabled themes and `occ status` of Nextcloud: a pending database or app upgrade (`needsDbUpgrade`) makes Nextcloud answer every request with 503 while the container looks healthy, so the script runs `occ upgrade` when this run wrote a database snapshot, and fails otherwise,
 9. prints the manual steps that are left: `sudo` commands, the Nextcloud repair, the bold lines from the CHANGELOGs, and the WissKI component version values to enter at `/admin/config/soda-scs-manager/wisski-versions/add` (Version, WissKI-Stack, WissKI Image, Package Environment, Default Data Model Recipe, Starter Recipe) when a newer image is not yet configured.
 
 Options: `--no-snapshot` skips the database dump, `--since <commit>` sets the deployment commit to compare from (default: the last successful `--prime --apply`), and `--offline` plans without fetching. Git reads public repos over HTTPS when the SSH key needs a passphrase.
