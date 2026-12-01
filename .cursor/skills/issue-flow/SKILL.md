@@ -123,7 +123,9 @@ Title `{Area}: {what fails or what to add}` (Area: service or tool, e.g.
 Write `plans/issues/{repo}/draft-{slug}/issue.md` (template in reference.md).
 Show repo, title, labels and the body in one ```markdown block. **PAUSE:**
 "Soll ich das Issue in `{owner}/{repo}` so anlegen?" On "anlegen":
-`gh issue create`, move the directory to `plans/issues/{repo}/{n}/`, set
+`gh issue create`, then `gh project item-add 1 --owner
+soda-collections-objects-data-literacy --url {url}` (board, rule
+`issue-tracking`), move the directory to `plans/issues/{repo}/{n}/`, set
 `number`/`url`. Changes requested → edit the draft, pause again.
 
 Existing issue without a local copy: `gh issue view` → write

@@ -13,6 +13,7 @@ The skills live in `.cursor/skills/`; `.claude/skills/` only links to them.
 Skills (the user starts them): `/update-stack`, `/prime-deploy` (Prime from
 dev over the restricted `ssh prime` key), `/git-commit`, `/release` (one
 repo), `/scs-release-prep` (all SCS repos, push plan and manual steps),
+`/project-sync` (issues of all repos into the org project board),
 `/issue-flow` (a GitHub issue from draft to Prime and close, always in the
 repo whose code changes: rule `issue-tracking`). The SCS Manager module and the
 other Drupal.org projects have their own workflow, documented separately.
