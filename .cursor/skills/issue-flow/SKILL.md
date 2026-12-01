@@ -129,7 +129,9 @@ soda-collections-objects-data-literacy --url {url}` (board, rule
 `number`/`url`. Changes requested → edit the draft, pause again.
 
 Existing issue without a local copy: `gh issue view` → write
-`plans/issues/{repo}/{n}/issue.md`; never overwrite one.
+`plans/issues/{repo}/{n}/issue.md`; never overwrite one. Add it to the board,
+too (`gh project item-add 1 --owner soda-collections-objects-data-literacy
+--url {url}`): harmless if it is already there.
 
 ## Phase 2: Solve
 
