@@ -2384,5 +2384,26 @@
   },
   "clientPolicies": {
     "policies": []
-  }
+  },
+  "users": [
+    {
+      "username": "scs_manager",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "SCS",
+      "lastName": "Manager",
+      "email": "${SCS_PLATFORM_ADMIN_EMAIL}",
+      "groups": [
+        "/${KC_ADMIN_GROUPS}",
+        "/${KC_USER_GROUPS}"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${SCS_PLATFORM_ADMIN_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    }
+  ]
 }

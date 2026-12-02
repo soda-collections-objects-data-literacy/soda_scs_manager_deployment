@@ -37,7 +37,7 @@ Overrides use `${SCS_ROOT_PATH}/…` for host binds and often `volumes: !overrid
 | File | Effect |
 |------|--------|
 | `docker/docker-compose.override.yml` | Traefik, shared MariaDB, `keycloak--keycloak--app` |
-| `templates/realm/scs-realm.json.tpl` | Realm, clients, groups → `keycloak/import/${KC_REALM}.json` (pre-install) |
+| `templates/realm/scs-realm.json.tpl` | Realm, clients, groups and platform admin `scs_manager` → `keycloak/import/${KC_REALM}.json` (pre-install) |
 
 ### `open_gdb/docker/`
 
@@ -66,7 +66,7 @@ Overrides use `${SCS_ROOT_PATH}/…` for host binds and often `volumes: !overrid
 | `docker/docker-compose.development.yml` | Dev-only bind mounts for custom module/theme/sites |
 | `drupal/reverse-proxy.settings.php` | Drupal reverse proxy / trusted headers |
 | `drupal/file-private-path.settings.php` | `$settings['file_private_path'] = '/var/scs-manager'` for snapshots |
-| `drupal/openid-connect.settings.php` (+ `.tpl`) | OpenID Connect UX / behaviour |
+| `01_scripts/scs-manager-stack/apply-openid-settings.bash` (not in this folder) | OpenID Connect UX / behaviour, written once into `openid_connect.settings` |
 | `drupal/logging.settings.php` | Drupal logging overrides |
 | `openid/openid_connect.client.scs_sso.yml.tpl` | → `scs-manager-stack/custom_configs/openid_connect.client.scs_sso.yml` (pre-install) |
 

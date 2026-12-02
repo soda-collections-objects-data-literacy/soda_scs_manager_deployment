@@ -53,7 +53,7 @@ Shared Docker network: `reverse-proxy` (logical `core--traefik--net`). Sidecar â
 
 | Container | Effect | Configured in |
 |-----------|--------|---------------|
-| `manager--drupal--app` | Drupal SCS Manager UI and APIs | Stack override (+ `docker-compose.development.yml` on dev); `00_custom_configs/scs-manager-stack/drupal/`, OpenID tpl |
+| `manager--drupal--app` | Drupal SCS Manager UI and APIs | Stack override (+ `docker-compose.development.yml` on dev); `00_custom_configs/scs-manager-stack/drupal/`, OpenID client template in `openid/` |
 | `manager--redis--cache` | Object cache / sessions for Manager | Stack override |
 | `scs-manager--database` / `scs-manager--varnish` | Present in base compose; **disabled** (`replicas: 0`) â€” uses shared MariaDB | Override |
 

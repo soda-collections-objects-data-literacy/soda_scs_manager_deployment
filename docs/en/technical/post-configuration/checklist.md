@@ -26,7 +26,11 @@ Use this checklist after the whole environment has started (`docker compose up -
 
 ## SCS Manager
 
-- [ ] **OpenID config** — Pre-install writes `00_custom_configs/scs-manager-stack/openid/openid_connect.client.scs_sso.yml.tpl` to `scs-manager-stack/custom_configs/openid_connect.client.scs_sso.yml`. Ensure this config is imported/synced into Drupal (e.g. config sync or install profile). Drupal OpenID behaviour is further tuned in `00_custom_configs/scs-manager-stack/drupal/openid-connect.settings.php`.
+- [ ] **OpenID config** — Pre-install writes `00_custom_configs/scs-manager-stack/openid/openid_connect.client.scs_sso.yml.tpl` to `scs-manager-stack/custom_configs/openid_connect.client.scs_sso.yml`. Ensure this config is imported/synced into Drupal (e.g. config sync or install profile).
+
+- [ ] **OpenID behaviour** — After the first start of the manager run `bash 01_scripts/scs-manager-stack/apply-openid-settings.bash`. It shows the SSO button on `/user/login`, lets approved users get their Drupal account at the first SSO login, ends the Keycloak session on logout, and maps `KC_ADMIN_GROUPS` to the Drupal role `administrator`. Running it again replaces `role_mappings`. A later SSO login removes that role from every account that is not in the group, also from admins who got it by hand. On a site that already has administrators run it with `--check` first: it lists the settings it would change and the current administrators, and saves nothing; add the ones who must stay admins to the Keycloak group before the real run. It does not link SSO accounts to existing Drupal users by e-mail. Without it the first SSO login fails with "Only administrators can register new accounts".
+
+- [ ] **Snapshot host path** — Run `bash 01_scripts/scs-manager-stack/apply-snapshot-host-path.bash`. It stores the host side of the snapshot mount in the manager setting `snapshotHostPath` and pulls the helper image `alpine:latest`. Without it, snapshots and the demo import start helper containers on an empty directory and fail ("Helper container … exited with code 1").
 
 - [ ] **Trusted hosts / proxy (SCS Manager)** — `00_custom_configs/scs-manager-stack/drupal/reverse-proxy.settings.php` and env `SCS_MANAGER_DRUPAL_TRUSTED_HOSTS` / `SCS_MANAGER_DRUPAL_PROXY_ADDRESSES` must match your deployment (include the `reverse-proxy` Docker network CIDR, e.g. `172.20.0.0/16`).
 

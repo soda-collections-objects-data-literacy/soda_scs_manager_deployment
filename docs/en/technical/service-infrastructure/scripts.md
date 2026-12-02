@@ -61,7 +61,8 @@ Heartbeats feed `drush scs:check` / the Manager status report so a missing timer
 
 | Script | Effect | When |
 |--------|--------|------|
-| `keycloak/pre-install.sh` | Create KC DB/user; `envsubst` realm tpl → `keycloak/import/` | `start.sh` |
+| `keycloak/pre-install.sh` | Create KC DB/user; `envsubst` realm tpl → `keycloak/import/` (includes platform admin `scs_manager`) | `start.sh` |
+| `keycloak/ensure-platform-admin.bash` | Create `scs_manager` in an existing realm and ensure both groups; password only on create | Once, when the realm already exists |
 | `keycloak/keycloak-backup.bash` | Backup Keycloak database | Backup orchestrator |
 
 ### SCS Manager

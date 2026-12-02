@@ -137,7 +137,9 @@ JUPYTERHUB_PROJECT_MEM_LIMIT=10G
 JUPYTERHUB_NETWORK=reverse-proxy
 
 # Keycloak.
-KC_ADMIN_GROUPS=
+# Platform admin group. "admin" is what Nextcloud treats as its admin group
+# and what the Manager maps to the Drupal role administrator.
+KC_ADMIN_GROUPS=admin
 KC_BOOTSTRAP_ADMIN_PASSWORD=
 KC_BOOTSTRAP_ADMIN_USERNAME=admin
 KC_DB_DRIVER=mariadb
@@ -152,8 +154,14 @@ KC_HTTP_ENABLED=true
 KC_HTTP_PORT=8080
 KC_REALM=main
 KC_SERVICE_NAME=auth
-KC_URL=https://auth.scs.localhost
+KC_URL=https://auth.scs.test
 KC_USER_GROUPS=user
+# Bootstrap user scs_manager in the application realm (groups KC_ADMIN_GROUPS
+# and KC_USER_GROUPS). No quotes, dollar signs, backslashes or commas:
+# the realm template is filled with envsubst. Not the Keycloak
+# master-realm bootstrap admin.
+SCS_PLATFORM_ADMIN_EMAIL=
+SCS_PLATFORM_ADMIN_PASSWORD=
 KC_DIDMOS_CLIENT_SECRET=
 KC_DIDMOS_CLIENT_ID=didmos
 

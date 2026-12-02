@@ -271,7 +271,7 @@ flowchart TB
 |------|------|--------|
 | Env & compose list | `.env` (from `example-env`) | `COMPOSE_FILE`, domains, DB/OIDC secrets |
 | Compose overrides | `00_custom_configs/<stack>/docker/docker-compose.override.yml` | Copied by `start.sh` if dest missing |
-| Drupal settings | `00_custom_configs/scs-manager-stack/drupal/*.php` | Reverse proxy, private files, OIDC, logging |
+| Drupal settings | `00_custom_configs/scs-manager-stack/drupal/*.php` | Reverse proxy, private files, logging (OIDC settings: `01_scripts/scs-manager-stack/apply-openid-settings.bash`) |
 | OIDC client export | `00_custom_configs/scs-manager-stack/openid/*.yml.tpl` | → `scs-manager-stack/custom_configs/` |
 | Keycloak realm | `00_custom_configs/keycloak/templates/realm/scs-realm.json.tpl` | → `keycloak/…/import/` |
 | Nextcloud nginx | `00_custom_configs/scs-nextcloud-stack/…` | Proxy MIME / headers |
