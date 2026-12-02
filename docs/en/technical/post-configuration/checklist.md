@@ -8,9 +8,20 @@ Use this checklist after the whole environment has started (`docker compose up -
 
 ## Keycloak
 
-- [ ] **Client secrets** — Confirm that the secrets in `.env` match what is in the Keycloak realm. Pre-install writes the realm from the template using `JUPYTERHUB_CLIENT_SECRET`, `NEXTCLOUD_CLIENT_SECRET`, `SCS_MANAGER_CLIENT_SECRET`, `SCS_DBMS_CLIENT_SECRET`, `SCS_DOCS_CLIENT_SECRET`, and `KC_DIDMOS_CLIENT_SECRET`. If the realm was imported before these were set, re-run the Keycloak pre-install script or update each client’s secret in Keycloak Admin (Clients → &lt;client&gt; → Credentials).
+- [ ] **Client secrets** — Confirm that the secrets in `.env` match what is in the Keycloak realm. Pre-install writes the realm from the template using `JUPYTERHUB_CLIENT_SECRET`, `NEXTCLOUD_CLIENT_SECRET`, `SCS_MANAGER_CLIENT_SECRET`, `SCS_DBMS_CLIENT_SECRET`, `SCS_DOCS_CLIENT_SECRET`, `WEBPROTEGE_OIDC_CLIENT_SECRET`, and `KC_DIDMOS_CLIENT_SECRET`. If the realm was imported before these were set, re-run the Keycloak pre-install script or update each client’s secret in Keycloak Admin (Clients → &lt;client&gt; → Credentials).
 
-- [ ] **Docs technical SSO** — Client `https://${SCS_DOCS_DOMAIN}` (redirect `…/oauth2/callback`) protects `/en/technical/` and `/de/technical/` via oauth2-proxy. Access requires the Keycloak **realm role** named like `KC_ADMIN_GROUPS` (e.g. `scs_admin`), which the realm template assigns to the matching admin group. oauth2-proxy uses `OAUTH2_PROXY_ALLOWED_ROLES` (`realm_access.roles`). User guide paths (`/en/user/`, `/de/user/`) stay public. Ensure the client has the **roles** default scope.
+- [ ] **Platform admin `scs_manager`** — Set `SCS_PLATFORM_ADMIN_EMAIL` and `SCS_PLATFORM_ADMIN_PASSWORD` in `.env` (no quotes, dollar signs, backslashes or commas). A fresh realm import creates `scs_manager` in groups `KC_ADMIN_GROUPS` and `KC_USER_GROUPS`. Keycloak does not import users into a realm that already exists; then run `bash 01_scripts/keycloak/ensure-platform-admin.bash`. That script sets the password only when it creates the user. This account is the application-realm admin. `KC_BOOTSTRAP_ADMIN_USERNAME` is a different account and only opens the Keycloak admin console. Membership in `KC_ADMIN_GROUPS` is what counts as admin:
+
+  | Service | What the group grants |
+  |---|---|
+  | SCS Manager | Drupal role `administrator`, after `apply-openid-settings.bash` |
+  | JupyterHub | Hub admin. The user group is still required to log in |
+  | Technical docs | The realm role of the same name, checked by oauth2-proxy |
+  | Drive | Nextcloud admin, only when `KC_ADMIN_GROUPS` is exactly `admin` |
+
+  Use `KC_ADMIN_GROUPS=admin`. Drive copies the Keycloak group name, and Nextcloud's admin group is `admin`. The group does not make the account an OpenGDB admin, a WebProtégé `SystemAdmin`, or an admin of a single project. WebProtégé's local API account stays `scs-manager` (hyphen), created by `setup-api-key.bash`. If Drupal already has a local user named `scs_manager`, rename that user before the first SSO login, otherwise Drupal creates `scs_manager_1`. The role mapping still makes the SSO account an administrator.
+
+- [ ] **Docs technical SSO** — Client `https://${SCS_DOCS_DOMAIN}` (redirect `…/oauth2/callback`) protects `/en/technical/` and `/de/technical/` via oauth2-proxy. Access requires the Keycloak **realm role** named like `KC_ADMIN_GROUPS` (use `admin`), which the realm template assigns to the matching admin group. oauth2-proxy uses `OAUTH2_PROXY_ALLOWED_ROLES` (`realm_access.roles`). User guide paths (`/en/user/`, `/de/user/`) stay public. Ensure the client has the **roles** default scope.
 
 - [ ] **Groups for JupyterHub and WissKI** — The realm defines group `/wisski_admin` (in `00_custom_configs/keycloak/templates/realm/scs-realm.json.tpl`). JupyterHub uses `KC_USER_GROUPS` (e.g. `user`) and `KC_ADMIN_GROUPS` from `.env` to decide who can log in and who is admin. Ensure users who should access JupyterHub are in the allowed group(s); put WissKI admin users in `wisski_admin`.
 

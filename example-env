@@ -122,7 +122,8 @@ JUPYTERHUB_OPENREFINE_DIR=${SCS_ROOT_PATH}/openrefine
 JUPYTERHUB_SERVICE_NAME=jupyterhub--jupyterhub--app
 JUPYTERHUB_SHARE=shared-data
 JUPYTERHUB_CLIENT_SECRET=
-JUPYTERHUB_CLIENT_ID=http://code.scs.localhost
+# Must match the client ID in the realm template.
+JUPYTERHUB_CLIENT_ID=https://${JUPYTERHUB_DOMAIN}
 # Encrypts auth_state in the hub DB. Generate with: openssl rand -hex 32
 JUPYTERHUB_CRYPT_KEY=
 # Token of the hub service "scs-manager" (SCS Manager → hub REST API).
@@ -185,7 +186,8 @@ NEXTCLOUD_ONLYOFFICE_DOMAIN=office.scs.test
 NEXTCLOUD_REDIS_HOST_PORT=6379
 NEXTCLOUD_REDIS_HOST=nextcloud--redis
 NEXTCLOUD_CLIENT_SECRET=
-NEXTCLOUD_CLIENT_ID=http://drive.scs.localhost
+# Must match the client ID in the realm template.
+NEXTCLOUD_CLIENT_ID=https://${NEXTCLOUD_NEXTCLOUD_DOMAIN}
 # ISO 3166-1 region for phone validation without country code (e.g. DE). Optional; set to fix admin warning.
 NEXTCLOUD_NEXTCLOUD_DEFAULT_PHONE_REGION=DE
 
@@ -205,8 +207,8 @@ NEXTCLOUD_SOCIALLOGIN_RESTRICT_USERS_WO_MAPPED_GROUPS=0
 NEXTCLOUD_SOCIALLOGIN_UPDATE_PROFILE_ON_LOGIN=1
 
 # Nextcloud Social Login Keycloak Provider Configuration.
-NEXTCLOUD_SOCIALLOGIN_KEYCLOAK_REALM=wisski
-NEXTCLOUD_SOCIALLOGIN_KEYCLOAK_CLIENT_ID=http://drive.scs.localhost
+NEXTCLOUD_SOCIALLOGIN_KEYCLOAK_REALM=${KC_REALM}
+NEXTCLOUD_SOCIALLOGIN_KEYCLOAK_CLIENT_ID=${NEXTCLOUD_CLIENT_ID}
 NEXTCLOUD_SOCIALLOGIN_KEYCLOAK_CLIENT_SECRET=
 NEXTCLOUD_SOCIALLOGIN_KEYCLOAK_SCOPE=openid email groups profile
 NEXTCLOUD_SOCIALLOGIN_KEYCLOAK_DISPLAY_NAME_CLAIM=username
@@ -362,7 +364,13 @@ SCS_HEALTH_OIDC_CLIENT_SECRET=
 SCS_HEALTH_OIDC_ISSUER=
 
 # WebProtégé.
-WEBPROTEGE_WEBPROTEGE_DOMAIN=webprotege.scs.localhost
+WEBPROTEGE_WEBPROTEGE_DOMAIN=webprotege.scs.test
+# Keycloak SSO ("Open WebProtégé" in the manager goes to /webprotege/oidc/login).
+# The realm template creates the client; set the secret before start.sh (e.g. openssl rand -hex 32).
+WEBPROTEGE_OIDC_ISSUER_URI=https://${KC_DOMAIN}/realms/${KC_REALM}
+WEBPROTEGE_OIDC_CLIENT_ID=https://${WEBPROTEGE_WEBPROTEGE_DOMAIN}
+WEBPROTEGE_OIDC_CLIENT_SECRET=
+WEBPROTEGE_OIDC_REDIRECT_URI=https://${WEBPROTEGE_WEBPROTEGE_DOMAIN}/webprotege/oidc/callback
 # WebProtégé email configuration (optional; if not set, configure via mail.properties file).
 # SMTP server hostname (e.g., smtp.gmail.com, smtp.mailgun.org).
 WEBPROTEGE_MAIL_SMTP_HOST=

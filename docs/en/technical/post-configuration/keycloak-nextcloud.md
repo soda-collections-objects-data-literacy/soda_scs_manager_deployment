@@ -90,6 +90,70 @@ Example mapper definition:
 
 **Existing deployments:** Keycloak Admin → **Client scopes** → **profile** → **Mappers** — confirm a mapper named `audience-nextcloud` (or `Nextcloud audience`) adds `https://<your-drive-domain>` to token `aud`.
 
+#### User profile: attributes the SCS Manager writes
+
+The SCS Manager stores attributes on Keycloak users that the user profile does not declare (`nextcloud_login_name`, `mariadb_password`, `gid`, `picture`). Keycloak 24 and later drops undeclared attributes and still answers the update with success; the manager then finds no Nextcloud login name, the Drive is never mounted and creating a WissKI waits for the Team Folder forever. The realm template therefore sets the user profile's **unmanaged attribute policy** to `ADMIN_EDIT`: admins (and the manager's service account) can write them, users neither see nor edit them.
+
+Realms imported before this change need it once:
+
+```bash
+docker exec keycloak--keycloak--app bash -c '
+  K=/opt/keycloak/bin/kcadm.sh
+  KC_CLI_PASSWORD="$KC_BOOTSTRAP_ADMIN_PASSWORD" $K config credentials --config /tmp/kcadm.config --server http://localhost:8080 --realm master \
+    --user "$KC_BOOTSTRAP_ADMIN_USERNAME"
+  $K get users/profile --config /tmp/kcadm.config -r main | grep unmanagedAttributePolicy \
+    || $K update users/profile --config /tmp/kcadm.config -r main -s unmanagedAttributePolicy=ADMIN_EDIT
+  rm -f /tmp/kcadm.config'
+```
+
+Replace `main` with your `KC_REALM`. Realms migrated from Keycloak 23 or older usually have unmanaged attributes enabled already; the `grep` leaves those alone.
+
+#### DBMS client: `groups` scope
+
+`dbms--forwardauth--proxy` (phpMyAdmin SSO) requests `openid profile email groups`. Without `groups` among the DBMS client's default client scopes Keycloak answers `invalid_scope` and phpMyAdmin never opens. The realm template includes it; for realms imported earlier:
+
+```bash
+docker exec keycloak--keycloak--app bash -c '
+  K=/opt/keycloak/bin/kcadm.sh; C="--config /tmp/kcadm.config"
+  KC_CLI_PASSWORD="$KC_BOOTSTRAP_ADMIN_PASSWORD" $K config credentials $C --server http://localhost:8080 --realm master \
+    --user "$KC_BOOTSTRAP_ADMIN_USERNAME"
+  client=$($K get clients $C -r main -q clientId=https://dbms.example.com --fields id --format csv --noquotes)
+  scope=$($K get client-scopes $C -r main --fields id,name --format csv --noquotes | tr -d "\r" | grep ",groups$" | cut -d, -f1)
+  $K update clients/$client/default-client-scopes/$scope $C -r main
+  rm -f /tmp/kcadm.config'
+```
+
+#### WebProtégé client
+
+WebProtégé signs users in through the client `https://<WEBPROTEGE_WEBPROTEGE_DOMAIN>` (`/webprotege/oidc/login`). The realm template creates it, an import into an existing realm does not. Without it, WebProtégé logs `OIDC SSO is disabled` and shows its own login page. For realms imported earlier, create it once; a second run changes nothing and prints the secret again:
+
+```bash
+docker exec keycloak--keycloak--app bash -c '
+  K=/opt/keycloak/bin/kcadm.sh; C="--config /tmp/kcadm.config"; R=main; D=webprotege.example.com
+  KC_CLI_PASSWORD="$KC_BOOTSTRAP_ADMIN_PASSWORD" $K config credentials $C --server http://localhost:8080 --realm master \
+    --user "$KC_BOOTSTRAP_ADMIN_USERNAME"
+  client=$($K get clients $C -r $R -q clientId=https://$D --fields id --format csv --noquotes)
+  if [ -z "$client" ]; then
+    $K create clients $C -r $R -s clientId=https://$D -s "name=WebProtégé SSO" \
+      -s rootUrl=https://$D/ -s baseUrl=https://$D/ \
+      -s "redirectUris=[\"https://$D/webprotege/oidc/callback\"]" -s "webOrigins=[\"+\"]" \
+      -s publicClient=false -s standardFlowEnabled=true -s directAccessGrantsEnabled=false \
+      -s "attributes.\"post.logout.redirect.uris\"=https://$D/*"
+    client=$($K get clients $C -r $R -q clientId=https://$D --fields id --format csv --noquotes)
+  fi
+  scope=$($K get client-scopes $C -r $R --fields id,name --format csv --noquotes | tr -d "\r" | grep ",groups$" | cut -d, -f1)
+  [ -n "$scope" ] && $K update clients/$client/default-client-scopes/$scope $C -r $R
+  $K get clients/$client/client-secret $C -r $R --fields value --format csv --noquotes
+  rm -f /tmp/kcadm.config'
+```
+
+Replace `main` with your `KC_REALM` and `webprotege.example.com` with `WEBPROTEGE_WEBPROTEGE_DOMAIN`. Then hand the printed secret to WebProtégé, which also writes it into `.env`:
+
+```bash
+01_scripts/webprotege/configure-oidc.bash --client-id https://webprotege.example.com --client-secret <secret> \
+  --issuer-uri https://auth.example.com/realms/main
+```
+
 ---
 
 ## 2. Nextcloud Configuration
@@ -244,6 +308,21 @@ curl -sI 'https://drive.example.com/apps/user_oidc/sls' | grep -E '^(HTTP|locati
 # HTTP/2 303
 # location: https://auth.example.com/realms/.../protocol/openid-connect/logout?post_logout_redirect_uri=...
 ```
+
+The other direction: a logout in the SCS Manager (or any other app) ends the Keycloak session, and Keycloak then calls Drive's **backchannel logout** URL, so the Drive session ends too. Without it, the next person on a shared computer sees the previous user's files in Drive. The realm template sets the URL on the Nextcloud client and turns **Front channel logout** off there: while it is on, Keycloak never calls the backchannel URL. The last path segment is the `user_oidc` provider ID (`SCS SSO Login`, URL-encoded). Realms imported earlier need both once:
+
+```bash
+docker exec keycloak--keycloak--app bash -c '
+  K=/opt/keycloak/bin/kcadm.sh; C="--config /tmp/kcadm.config"
+  KC_CLI_PASSWORD="$KC_BOOTSTRAP_ADMIN_PASSWORD" $K config credentials $C --server http://localhost:8080 --realm master \
+    --user "$KC_BOOTSTRAP_ADMIN_USERNAME"
+  id=$($K get clients $C -r main -q clientId=https://drive.example.com --fields id --format csv --noquotes)
+  $K update clients/$id $C -r main -s frontchannelLogout=false \
+    -s "attributes.\"backchannel.logout.url\"=https://drive.example.com/apps/user_oidc/backchannel-logout/SCS%20SSO%20Login"
+  rm -f /tmp/kcadm.config'
+```
+
+Replace `main` and `drive.example.com` with your realm and Drive domain. Keycloak must reach the Drive domain over HTTPS with a certificate it trusts.
 
 ### 3.4 Checklist
 

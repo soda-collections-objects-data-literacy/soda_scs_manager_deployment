@@ -32,5 +32,9 @@ The Keycloak pre-install script validates that these variables are set and non-e
 - `KC_DIDMOS_CLIENT_ID`, `KC_DIDMOS_CLIENT_SECRET`
 - `NEXTCLOUD_CLIENT_SECRET`, `NEXTCLOUD_NEXTCLOUD_DOMAIN`
 - `SCS_MANAGER_CLIENT_SECRET`, `SCS_MANAGER_DOMAIN`
+- `SCS_DOCS_CLIENT_SECRET`, `SCS_DOCS_DOMAIN`
+- `WEBPROTEGE_OIDC_CLIENT_SECRET`, `WEBPROTEGE_WEBPROTEGE_DOMAIN`
+
+Client secrets are free strings you choose, e.g. `openssl rand -hex 32`. An existing `.env` from before these keys existed needs them added before `start.sh` runs again.
 
 Set them in `.env` before running `start.sh` so the generated Keycloak realm and client secrets are correct from the first start. See [Prerequisites](prerequisites.md) and `example-env` for the full list of variables.
