@@ -113,7 +113,9 @@ NEXTCLOUD_PROJECT_MOUNT_GROUP=scs-project-mounts
 ```
 
 Without `NEXTCLOUD_PROJECT_MOUNT_USER` and `_APP_PASSWORD` the Manager skips
-project mounts. Create the account (idempotent) and one app password:
+project mounts. `01_scripts/scs-nextcloud-stack/setup-project-mount-password.bash`
+does the following and writes the password into `.env`; by hand, create the
+account (idempotent) and one app password:
 
 ```bash
 docker exec -u www-data -e CREATE_APP_PASSWORD=1 nextcloud--nextcloud--app \

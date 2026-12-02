@@ -243,8 +243,9 @@ NEXTCLOUD_MOUNTER_RC_URL=http://${SCS_CONTAINER_NEXTCLOUD_MOUNTER}:5572
 # Service account that mounts project Team Folders (projects with JupyterHub).
 # Create it and print an app password with:
 #   docker exec -u www-data -e CREATE_APP_PASSWORD=1 nextcloud--nextcloud--app \
-#     bash /docker-entrypoint-hooks.d/post-installation/create-project-mount-user.sh
+#     bash /docker-entrypoint-hooks.d/post-installation/50-create-project-mount-user.sh
 NEXTCLOUD_PROJECT_MOUNT_USER=scs-jupyter
+# Filled by 01_scripts/scs-nextcloud-stack/setup-project-mount-password.bash once Nextcloud runs.
 NEXTCLOUD_PROJECT_MOUNT_APP_PASSWORD=
 NEXTCLOUD_PROJECT_MOUNT_GROUP=scs-project-mounts
 # Service account scs_demo that owns the demo source project. After setting

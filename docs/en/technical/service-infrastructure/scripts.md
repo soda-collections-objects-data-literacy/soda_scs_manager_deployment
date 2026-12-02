@@ -78,7 +78,8 @@ Heartbeats feed `drush scs:check` / the Manager status report so a missing timer
 
 | Script | Effect | When |
 |--------|--------|------|
-| `scs-nextcloud-stack/pre-install.sh` | Nextcloud DB/user/grants | `start.sh` |
+| `scs-nextcloud-stack/pre-install.sh` | Nextcloud DB/user/grants; `custom_apps` owned by `www-data` | `start.sh` |
+| `scs-nextcloud-stack/setup-project-mount-password.bash` | App password of `scs-jupyter` into `.env` (`NEXTCLOUD_PROJECT_MOUNT_APP_PASSWORD`), recreates the manager | Once after Nextcloud is installed |
 | `scs-nextcloud-stack/start-services.bash` / `stop-services.bash` | Start/stop Drive containers alone | Manual |
 | `scs-nextcloud-stack/nextcloud-backup.bash` | DB + volumes (used by `backup-all`) | Backup |
 | `scs-nextcloud-stack/backup-nextcloud.bash` | Alternate backup with maintenance mode | Backup |
