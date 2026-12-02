@@ -19,7 +19,31 @@ Use this checklist after the whole environment has started (`docker compose up -
   | Technical docs | The realm role of the same name, checked by oauth2-proxy |
   | Drive | Nextcloud admin, only when `KC_ADMIN_GROUPS` is exactly `admin` |
 
-  Use `KC_ADMIN_GROUPS=admin`. Drive copies the Keycloak group name, and Nextcloud's admin group is `admin`. The group does not make the account an OpenGDB admin, a WebProtégé `SystemAdmin`, or an admin of a single project. WebProtégé's local API account stays `scs-manager` (hyphen), created by `setup-api-key.bash`. If Drupal already has a local user named `scs_manager`, rename that user before the first SSO login, otherwise Drupal creates `scs_manager_1`. The role mapping still makes the SSO account an administrator.
+  Use `KC_ADMIN_GROUPS=admin`. Drive copies the Keycloak group name, and Nextcloud's admin group is `admin`. With another name the members are no Drive admins, and Drive removes admin rights given there by hand at their next login (group provisioning drops every group that is not in the token); `pre-install.sh` and `ensure-platform-admin.bash` warn about it. The group does not make the account an OpenGDB admin, a WebProtégé `SystemAdmin`, or an admin of a single project. WebProtégé's local API account stays `scs-manager` (hyphen), created by `setup-api-key.bash`. If Drupal already has a local user named `scs_manager`, rename that user before the first SSO login, otherwise Drupal creates `scs_manager_1`. The role mapping still makes the SSO account an administrator.
+
+  **Existing installation with another group name.** Move to `admin` in this order, so no admin loses the Drupal role `administrator` in between:
+
+  1. Keycloak admin console, application realm: rename the group to `admin`, and the realm role of the same name as well. Members and role assignments stay.
+  2. `.env`: `KC_ADMIN_GROUPS=admin`; also `OPEN_GDB_KEYCLOAK_ADMIN_GROUP` if it used the old name.
+  3. Right after step 1, before anyone signs in: `bash 01_scripts/scs-manager-stack/apply-openid-settings.bash --check`, then without `--check`. Until then the role mapping still names the old group, and the next SSO login of an admin would remove the role.
+  4. `docker compose up -d --force-recreate jupyterhub--jupyterhub--app core--docsauth--proxy`, so JupyterHub and the docs read the new name.
+  5. After the next SSO login of each admin: delete the then empty Drive group with the old name (Drive, Users).
+
+  **Existing installation without Drive group provisioning.** Drive makes the group's members admins only when it takes the groups from the token. The post-install hook `40-configure-user-oidc-bearer.sh` sets that up on a new instance; an instance set up before has it off, and then the admins are no Drive admins even with the right group name. Check it:
+
+  ```bash
+  docker exec -u www-data nextcloud--nextcloud--app php occ user_oidc:provider "SCS SSO Login" --output=json \
+    | grep -o '"\(groupProvisioning\|mappingGroups\|groupWhitelistRegex\)":[^,}]*'
+  ```
+
+  `"groupProvisioning":true` and `"mappingGroups":"groups"` are right. Otherwise switch it on; the other provider settings stay:
+
+  ```bash
+  docker exec -u www-data nextcloud--nextcloud--app php occ user_oidc:provider "SCS SSO Login" \
+    --group-provisioning=1 --mapping-groups=groups
+  ```
+
+  From the next SSO login on, Drive puts each account in all its Keycloak groups (admin group, user group, project groups) and removes it from every Drive group that is not in its token. Before switching it on, compare `occ group:list` with the Keycloak groups: members of a group that exists only in Drive lose it, and with it the group folders and shares of that group. Check those first. Accounts that are not in Keycloak (the local `admin`) do not change.
 
 - [ ] **Docs technical SSO** — Client `https://${SCS_DOCS_DOMAIN}` (redirect `…/oauth2/callback`) protects `/en/technical/` and `/de/technical/` via oauth2-proxy. Access requires the Keycloak **realm role** named like `KC_ADMIN_GROUPS` (use `admin`), which the realm template assigns to the matching admin group. oauth2-proxy uses `OAUTH2_PROXY_ALLOWED_ROLES` (`realm_access.roles`). User guide paths (`/en/user/`, `/de/user/`) stay public. Ensure the client has the **roles** default scope.
 

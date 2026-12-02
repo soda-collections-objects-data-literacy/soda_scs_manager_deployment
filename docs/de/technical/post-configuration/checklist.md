@@ -19,7 +19,31 @@ Diese Checkliste gilt, nachdem die ganze Umgebung gestartet ist (`docker compose
   | Technische Doku | Die Realm-Rolle desselben Namens, geprüft von oauth2-proxy |
   | Drive | Nextcloud-Admin, nur wenn `KC_ADMIN_GROUPS` genau `admin` ist |
 
-  `KC_ADMIN_GROUPS=admin` verwenden. Drive übernimmt den Namen der Keycloak-Gruppe, und die Admin-Gruppe von Nextcloud heißt `admin`. Die Gruppe macht das Konto nicht zum OpenGDB-Admin, nicht zum WebProtégé-`SystemAdmin` und nicht zum Admin eines einzelnen Projekts. Das lokale API-Konto von WebProtégé bleibt `scs-manager` (Bindestrich), angelegt von `setup-api-key.bash`. Gibt es in Drupal schon einen lokalen Benutzer `scs_manager`, diesen vor dem ersten SSO-Login umbenennen, sonst legt Drupal `scs_manager_1` an. Die Rollenzuordnung macht das SSO-Konto trotzdem zum Administrator.
+  `KC_ADMIN_GROUPS=admin` verwenden. Drive übernimmt den Namen der Keycloak-Gruppe, und die Admin-Gruppe von Nextcloud heißt `admin`. Bei einem anderen Namen sind die Mitglieder keine Drive-Admins, und Drive nimmt ihnen beim nächsten Login Admin-Rechte, die dort von Hand vergeben wurden (die Gruppen-Provisionierung entfernt jede Gruppe, die nicht im Token steht); `pre-install.sh` und `ensure-platform-admin.bash` warnen davor. Die Gruppe macht das Konto nicht zum OpenGDB-Admin, nicht zum WebProtégé-`SystemAdmin` und nicht zum Admin eines einzelnen Projekts. Das lokale API-Konto von WebProtégé bleibt `scs-manager` (Bindestrich), angelegt von `setup-api-key.bash`. Gibt es in Drupal schon einen lokalen Benutzer `scs_manager`, diesen vor dem ersten SSO-Login umbenennen, sonst legt Drupal `scs_manager_1` an. Die Rollenzuordnung macht das SSO-Konto trotzdem zum Administrator.
+
+  **Bestehende Installation mit anderem Gruppennamen.** In dieser Reihenfolge auf `admin` umstellen, damit kein Admin zwischendurch die Drupal-Rolle `administrator` verliert:
+
+  1. Keycloak-Admin-Konsole, Anwendungs-Realm: die Gruppe in `admin` umbenennen, ebenso die gleichnamige Realm-Rolle. Mitglieder und Rollenzuweisungen bleiben.
+  2. `.env`: `KC_ADMIN_GROUPS=admin`; auch `OPEN_GDB_KEYCLOAK_ADMIN_GROUP`, falls es den alten Namen hatte.
+  3. Direkt nach Schritt 1, bevor sich jemand anmeldet: `bash 01_scripts/scs-manager-stack/apply-openid-settings.bash --check`, dann ohne `--check`. Bis dahin nennt die Rollenzuordnung noch die alte Gruppe, und der nächste SSO-Login eines Admins würde ihm die Rolle nehmen.
+  4. `docker compose up -d --force-recreate jupyterhub--jupyterhub--app core--docsauth--proxy`, damit JupyterHub und die Doku den neuen Namen lesen.
+  5. Nach dem nächsten SSO-Login jedes Admins: die dann leere Drive-Gruppe mit dem alten Namen löschen (Drive, Benutzer).
+
+  **Bestehende Installation ohne Gruppen-Provisionierung in Drive.** Drive macht die Mitglieder der Gruppe nur dann zu Admins, wenn es die Gruppen aus dem Token übernimmt. Der Post-Install-Hook `40-configure-user-oidc-bearer.sh` richtet das bei einer neuen Instanz ein; bei einer früher eingerichteten Instanz ist es aus, und dann sind die Admins trotz richtigem Gruppennamen keine Drive-Admins. Prüfen:
+
+  ```bash
+  docker exec -u www-data nextcloud--nextcloud--app php occ user_oidc:provider "SCS SSO Login" --output=json \
+    | grep -o '"\(groupProvisioning\|mappingGroups\|groupWhitelistRegex\)":[^,}]*'
+  ```
+
+  Richtig sind `"groupProvisioning":true` und `"mappingGroups":"groups"`. Sonst einschalten; die übrigen Einstellungen des Providers bleiben:
+
+  ```bash
+  docker exec -u www-data nextcloud--nextcloud--app php occ user_oidc:provider "SCS SSO Login" \
+    --group-provisioning=1 --mapping-groups=groups
+  ```
+
+  Ab dem nächsten SSO-Login trägt Drive jedes Konto in alle seine Keycloak-Gruppen ein (Admin-Gruppe, Nutzergruppe, Projektgruppen) und entfernt es aus jeder Drive-Gruppe, die nicht in seinem Token steht. Vor dem Einschalten `occ group:list` mit den Keycloak-Gruppen vergleichen: Mitglieder einer Gruppe, die es nur in Drive gibt, verlieren sie und damit auch die Gruppenordner und Freigaben dieser Gruppe. Diese vorher prüfen. Konten, die nicht aus Keycloak kommen (das lokale `admin`), ändern sich nicht.
 
 - [ ] **SSO für die technische Doku** — Der Client `https://${SCS_DOCS_DOMAIN}` (Redirect `…/oauth2/callback`) schützt `/en/technical/` und `/de/technical/` über oauth2-proxy. Der Zugriff braucht die Keycloak-**Realm-Rolle** mit dem Namen von `KC_ADMIN_GROUPS` (`admin`). Die Realm-Vorlage hängt diese Rolle an die passende Admin-Gruppe. oauth2-proxy nutzt `OAUTH2_PROXY_ALLOWED_ROLES` (`realm_access.roles`). Die Benutzeranleitung (`/en/user/`, `/de/user/`) bleibt öffentlich. Der Client braucht den Default-Scope **roles**.
 

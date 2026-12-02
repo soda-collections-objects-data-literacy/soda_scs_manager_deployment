@@ -138,8 +138,11 @@ JUPYTERHUB_PROJECT_MEM_LIMIT=10G
 JUPYTERHUB_NETWORK=reverse-proxy
 
 # Keycloak.
-# Platform admin group. "admin" is what Nextcloud treats as its admin group
-# and what the Manager maps to the Drupal role administrator.
+# Platform admin group: its members are admins in the Manager (Drupal role
+# administrator), JupyterHub, the technical docs and Drive. Keep it "admin":
+# Drive takes group names from Keycloak as they are, and Nextcloud's admin
+# group is "admin". With another name platform admins are no Drive admins and
+# lose admin rights given there by hand at their next login.
 KC_ADMIN_GROUPS=admin
 KC_BOOTSTRAP_ADMIN_PASSWORD=
 KC_BOOTSTRAP_ADMIN_USERNAME=admin

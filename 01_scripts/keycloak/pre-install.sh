@@ -52,6 +52,10 @@ done
 
 echo "All required environment variables are set."
 
+if [[ "${KC_ADMIN_GROUPS}" != "admin" ]]; then
+    echo "Warning: KC_ADMIN_GROUPS is \"${KC_ADMIN_GROUPS}\", not \"admin\". Its members get no admin rights in Drive (Nextcloud), and Drive removes admin rights given there by hand at their next login. See the post-configuration checklist, \"Platform admin scs_manager\"." >&2
+fi
+
 echo "Creating Keycloak database and user..."
 
 # Create Keycloak database and user.

@@ -44,6 +44,10 @@ for var in SCS_PLATFORM_ADMIN_EMAIL SCS_PLATFORM_ADMIN_PASSWORD KC_ADMIN_GROUPS 
   fi
 done
 
+if [[ "${KC_ADMIN_GROUPS}" != "admin" ]]; then
+  echo "Warning: KC_ADMIN_GROUPS is \"${KC_ADMIN_GROUPS}\", not \"admin\". Its members get no admin rights in Drive (Nextcloud), and Drive removes admin rights given there by hand at their next login. See the post-configuration checklist, \"Platform admin scs_manager\"." >&2
+fi
+
 docker exec -i \
   -e KC_BOOTSTRAP_ADMIN_USERNAME \
   -e KC_BOOTSTRAP_ADMIN_PASSWORD \
