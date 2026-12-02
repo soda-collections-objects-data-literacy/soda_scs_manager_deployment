@@ -115,6 +115,7 @@ Die Heartbeats speisen `drush scs:check` und den Statusbericht des Managers, dam
 | `webprotege/webprotege-backup.bash` | MongoDB- und App-Volumes | Backup |
 | `webprotege/configure-oidc.bash` | Ändert `WEBPROTEGE_OIDC_*` in `.env` und erzeugt WebProtégé neu (neue Installationen bekommen SSO aus `example-env` und der Realm-Vorlage) | Manuell |
 | `webprotege/setup-api-key.bash` | Dienstkonto `scs-manager` (Rolle `ProjectCreator`), API-Schlüssel in die Manager-Einstellungen | Einmal, wenn WebProtégé läuft |
+| `webprotege/set-application-settings.bash` | Adresse von WebProtégé (`WEBPROTEGE_WEBPROTEGE_DOMAIN`) und Systembenachrichtigungsadresse (`WEBPROTEGE_SYSTEM_NOTIFICATION_EMAIL`, sonst `SCS_PLATFORM_ADMIN_EMAIL`) in MongoDB; erzeugt WebProtégé neu, wenn sich etwas geändert hat | Einmal, wenn WebProtégé läuft; idempotent |
 
 ### Projektwebsite
 

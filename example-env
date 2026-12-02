@@ -377,6 +377,10 @@ WEBPROTEGE_OIDC_ISSUER_URI=https://${KC_DOMAIN}/realms/${KC_REALM}
 WEBPROTEGE_OIDC_CLIENT_ID=https://${WEBPROTEGE_WEBPROTEGE_DOMAIN}
 WEBPROTEGE_OIDC_CLIENT_SECRET=
 WEBPROTEGE_OIDC_REDIRECT_URI=https://${WEBPROTEGE_WEBPROTEGE_DOMAIN}/webprotege/oidc/callback
+# Address WebProtégé shows as its system notification address (Application settings).
+# Empty: 01_scripts/webprotege/set-application-settings.bash takes SCS_PLATFORM_ADMIN_EMAIL,
+# but only into an empty field. Without an address WebProtégé shows "not configured properly".
+WEBPROTEGE_SYSTEM_NOTIFICATION_EMAIL=
 # WebProtégé email configuration (optional; if not set, configure via mail.properties file).
 # SMTP server hostname (e.g., smtp.gmail.com, smtp.mailgun.org).
 WEBPROTEGE_MAIL_SMTP_HOST=
