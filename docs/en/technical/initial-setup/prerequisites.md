@@ -2,6 +2,16 @@
 
 Before running the deployment, ensure the following are in place.
 
+## Host resources
+
+The full stack runs about 40 services, and seven images are built on the host, the largest being the JupyterHub spawner (about 10 GB) and WebProtégé (about 2 GB). Measured on a first deploy without user data:
+
+- **Disk:** 80 GB for `/var/lib/docker` and the deployment. A 40 GB disk runs full during the first build (images about 30 GB, build cache about 16 GB); with all services up and no user data, 46 GB were in use. Plan more for user data, snapshots and backups.
+- **RAM:** 8 GB is the minimum. The WebProtégé image build (GWT, 3 GB heap) does not fit next to the full running stack on 8 GB: build the images before the first `docker compose up -d`, and stop the stack (`docker compose stop`) for a later rebuild of WebProtégé.
+- **CPU:** 4 cores; the first build takes 10 to 15 minutes.
+
+After the first build, `docker builder prune` frees the build cache.
+
 ## Docker
 
 - [Install Docker](https://docs.docker.com/engine/install/) on the host.

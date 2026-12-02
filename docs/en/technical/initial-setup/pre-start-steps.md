@@ -102,11 +102,12 @@ All scripts expect `.env` to be loaded (they source it if present). They use `do
 
 ## After `start.sh` completes
 
-1. Start all services:
+1. Build the local images first, then start all services:
    ```bash
+   docker compose build
    docker compose up -d
    ```
-   (Ensure `COMPOSE_FILE` is set, e.g. from `.env` or `example-env`.)
+   (Ensure `COMPOSE_FILE` is set, e.g. from `.env` or `example-env`.) A failed build in `up -d` stops Compose before it starts the remaining services; building first shows the failure on its own. Check the free disk space (`df -h /var/lib/docker`, see [Host resources](prerequisites.md#host-resources)) and run `docker builder prune` once the images are built.
 
 2. Follow the [Post-configuration checklist](../post-configuration/checklist.md) to configure Keycloak, SCS Manager, Nextcloud, JupyterHub, and other services.
 

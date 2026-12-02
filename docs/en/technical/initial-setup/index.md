@@ -6,7 +6,7 @@ This section describes what must be done **before** the first `docker compose up
 
 The deployment expects:
 
-1. **Prerequisites** — Docker installed and your user in the `docker` group; GitHub authentication for pulling images (ghcr.io) and for Git/submodules; a configured `.env` file.
+1. **Prerequisites** — enough disk and RAM (80 GB, 8 GB), Docker installed and your user in the `docker` group; GitHub authentication for pulling images (ghcr.io) and for Git/submodules; a configured `.env` file.
 2. **Pre-start steps** — Run `./start.sh` (or perform its steps manually). This creates the Docker network, copies override files, starts only the shared database, waits for it to be ready, and runs all pre-install scripts. Pre-install scripts create databases and users, and generate config files from templates (e.g. Keycloak realm, SCS Manager OpenID config, Varnish VCL).
 
 **Important:** Do not run a full `docker compose up -d` until after `start.sh` has completed successfully. Otherwise databases and generated configs will be missing and services will fail or behave incorrectly.
