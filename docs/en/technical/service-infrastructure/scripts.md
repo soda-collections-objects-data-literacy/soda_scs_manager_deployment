@@ -23,6 +23,7 @@ Related: [Infrastructure inventory](inventory.md), [Custom configs](custom-confi
 |---------------|--------|------|
 | `pre-install.sh` | Ensures snapshot host dir (`/srv/backups/scs-manager/snapshots`, UID 33); calls Nextcloud mounts setup | `start.sh` |
 | `setup-nextcloud-mounts.sh` | Idempotent rshared bind of `NEXTCLOUD_MOUNTS_ROOT` | Manual / pre-install; prefer systemd |
+| `local-tls.bash` | Local development profile: local CA (in `local-tls-ca/`, limited to the SCS domain) and wildcard certificate, Traefik `tls.yml`, CA bundle and WebProtégé truststore (in `local-tls/`) — see [Local development](../initial-setup/local-development.md) | Once per dev machine; again after `docker compose build` and for new WissKI SANs |
 | `scs-container-names.bash` | Defaults for `SCS_CONTAINER_*` | Sourced by ops scripts |
 | `backup-functions.bash` | Shared backup helpers (retention, volume tar) | Sourced by backup scripts |
 | `backup-all-services.bash` | Runs every stack backup script | Manual / cron |

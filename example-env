@@ -8,7 +8,10 @@ COMPOSE_FILE=docker-compose.yml:jupyterhub/docker-compose.yml:00_custom_configs/
 
 # General
 MODE=production
-SCS_BASE_DOMAIN=localhost
+# Public base domain on servers. Locally use a reserved name such as "test" (*.scs.test),
+# never "localhost": curl and PHP resolve *.localhost to loopback, which breaks
+# server-side OIDC calls. See docs/en/technical/initial-setup/local-development.md.
+SCS_BASE_DOMAIN=test
 SCS_SUBDOMAIN=scs
 SCS_ROOT_PATH=/var/deploy/soda_scs_manager_deployment
 SCS_SHARED_DATA=shared_data
@@ -52,7 +55,7 @@ DOCKER_CLI_VERSION=29.9.2
 SCS_DB_PORT=3306
 SCS_DB_ROOT_PASSWORD=
 SCS_DB_SERVICE_NAME=db
-SCS_DB_DOMAIN=dbms.scs.localhost
+SCS_DB_DOMAIN=dbms.scs.test
 
 # --- Docker DNS / container_name (naming migration) ---
 # Compose service key should match these values (see naming-vocabulary.md).
@@ -98,10 +101,10 @@ DJANGO_SECRET_KEY=
 DJANGO_SUPERUSER_EMAIL=admin@example.com
 DJANGO_SUPERUSER_NAME=admin
 DJANGO_SUPERUSER_PASSWORD=
-OPEN_GDB_DOMAIN=ts.scs.localhost
+OPEN_GDB_DOMAIN=ts.scs.test
 PUBLIC_PORT=8082
 # SSO (Keycloak OIDC). Leave empty to keep username/password only.
-# Issuer URL (no trailing slash), e.g. https://auth.scs.localhost/realms/main
+# Issuer URL (no trailing slash), e.g. https://auth.scs.test/realms/main
 OPEN_GDB_KEYCLOAK_SERVER_URL=
 OPEN_GDB_KEYCLOAK_CLIENT_ID=
 OPEN_GDB_KEYCLOAK_CLIENT_SECRET=
@@ -113,7 +116,7 @@ OPEN_GDB_KEYCLOAK_REPO_MANAGER_GROUP=gdb-repo-managers
 
 # Jupyter.
 # Optional if it matches code.${SCS_SUBDOMAIN}.${SCS_BASE_DOMAIN}; compose defaults match that pattern.
-JUPYTERHUB_DOMAIN=code.scs.localhost
+JUPYTERHUB_DOMAIN=code.scs.test
 JUPYTERHUB_OPENREFINE_DIR=${SCS_ROOT_PATH}/openrefine
 # Docker DNS / hub_connect_ip — must match container_name (not the public Host).
 JUPYTERHUB_SERVICE_NAME=jupyterhub--jupyterhub--app
@@ -143,8 +146,8 @@ KC_DB_NAME=keycloak
 KC_DB_PASSWORD=
 KC_DB_PORT=3306
 KC_DB_USERNAME=keycloak
-KC_DOMAIN=auth.scs.localhost
-KC_HOSTNAME=auth.scs.localhost
+KC_DOMAIN=auth.scs.test
+KC_HOSTNAME=auth.scs.test
 KC_HTTP_ENABLED=true
 KC_HTTP_PORT=8080
 KC_REALM=main
@@ -161,7 +164,7 @@ NEXTCLOUD_DB_HOST=${SCS_CONTAINER_DATABASE}
 NEXTCLOUD_DB_NAME=nextcloud
 NEXTCLOUD_DB_PASSWORD=nextcloudpass
 NEXTCLOUD_DB_USER=nextcloud
-NEXTCLOUD_NEXTCLOUD_DOMAIN=drive.scs.localhost
+NEXTCLOUD_NEXTCLOUD_DOMAIN=drive.scs.test
 NEXTCLOUD_NEXTCLOUD_PORT=8080
 NEXTCLOUD_NEXTCLOUD_REVERSE_PROXY_DOMAIN=nextcloud-nextcloud-reverse-proxy
 NEXTCLOUD_NEXTCLOUD_SERVICE_NAME=nextcloud
@@ -170,7 +173,7 @@ NEXTCLOUD_ONLYOFFICE_JWT_SECRET=
 NEXTCLOUD_ONLYOFFICE_PORT=8081
 NEXTCLOUD_ONLYOFFICE_SERVICE_NAME=office
 NEXTCLOUD_ONLYOFFICE_DOCUMENT_SERVER_DOMAIN=nextcloud-onlyoffice-document-server
-NEXTCLOUD_ONLYOFFICE_DOMAIN=office.scs.localhost
+NEXTCLOUD_ONLYOFFICE_DOMAIN=office.scs.test
 NEXTCLOUD_REDIS_HOST_PORT=6379
 NEXTCLOUD_REDIS_HOST=nextcloud--redis
 NEXTCLOUD_CLIENT_SECRET=
@@ -252,9 +255,9 @@ SCS_PORTAINER_PASSWORD=
 # SCS Manager.
 
 SCS_MANAGER_CLIENT_SECRET=
-SCS_MANAGER_DOMAIN=manager.scs.localhost
+SCS_MANAGER_DOMAIN=manager.scs.test
 # Zensical docs (core--docs--app). Default: docs.${SCS_SUBDOMAIN}.${SCS_BASE_DOMAIN}
-SCS_DOCS_DOMAIN=docs.scs.localhost
+SCS_DOCS_DOMAIN=docs.scs.test
 # Keycloak confidential client for technical docs SSO (oauth2-proxy). Generate: openssl rand -hex 32
 SCS_DOCS_CLIENT_SECRET=
 # Cookie encryption for oauth2-proxy (16/24/32 bytes, base64). Generate:
@@ -291,11 +294,11 @@ SCS_MANAGER_VARNISH_PORT=80
 SCS_MANAGER_DRUPAL_PROXY_ADDRESSES='172.18.0.0/16|172.19.0.0/16|172.20.0.0/16'
 # 'localhost|manager.scs.sammlungen.io|raw.manager.scs.sammlungen.io'
 SCS_MANAGER_DRUPAL_TRUSTED_HOSTS='localhost|manager.scs.sammlungen.io|raw.manager.scs.sammlungen.io'
-SCS_MANAGER_SECOND_DOMAIN=scs.localhost
+SCS_MANAGER_SECOND_DOMAIN=scs.test
 
 
 # phpMyAdmin / DBMS (with Keycloak SSO)
-SCS_DBMS_DOMAIN=dbms.scs.localhost
+SCS_DBMS_DOMAIN=dbms.scs.test
 SCS_DBMS_DEFAULT_SERVER=${SCS_CONTAINER_DATABASE}
 # Keycloak client for phpMyAdmin SSO (create client with redirect URI https://${SCS_DBMS_DOMAIN}/_oauth)
 SCS_DBMS_CLIENT_SECRET=
@@ -315,7 +318,7 @@ PROJECT_WEBSITE_DB_PASSWORD=projectpagepass
 PROJECT_WEBSITE_DB_PORT=3306
 PROJECT_WEBSITE_DB_ROOT_PASSWORD=projectpagerootpass
 PROJECT_WEBSITE_DB_USER=projectpage
-PROJECT_WEBSITE_DOMAIN=project-website.scs.localhost
+PROJECT_WEBSITE_DOMAIN=project-website.scs.test
 PROJECT_WEBSITE_IMAGE=drupal
 PROJECT_WEBSITE_MODE=production
 PROJECT_WEBSITE_PORT=8080
@@ -370,7 +373,7 @@ WEBPROTEGE_MAIL_SMTP_SSL_ENABLE=false
 # Smithsonian Voyager 3D viewer (scs-voyager/ submodule, built locally).
 # Baked into the build as asset base URL: rebuild after changing it
 # (docker compose build voyager--voyager--app).
-VOYAGER_DOMAIN=3d.scs.localhost
+VOYAGER_DOMAIN=3d.scs.test
 # Access-Control-Allow-Origin for viewer bundle, fonts and /files/ models.
 VOYAGER_CORS_ORIGIN=*
 # CSP frame-ancestors: sites allowed to embed voyager-explorer.html in an iframe.

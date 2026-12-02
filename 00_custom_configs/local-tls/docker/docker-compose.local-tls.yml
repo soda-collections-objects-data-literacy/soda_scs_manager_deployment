@@ -1,0 +1,108 @@
+# Local development profile: TLS from a local CA instead of Let's Encrypt.
+#
+# Opt-in only. Append this file LAST to COMPOSE_FILE (after all stack
+# overrides) on a development host whose base domain is not public, e.g.
+# SCS_BASE_DOMAIN=test (*.scs.test, reserved by RFC 2606). Never on Prime.
+# Create the certificate first: bash 01_scripts/global/local-tls.bash
+# Docs: docs/en/technical/initial-setup/local-development.md
+#
+# What it changes:
+# - Traefik serves the local wildcard certificate as its default certificate
+#   (file provider, local-tls/tls.yml) and has no ACME resolver, so it never
+#   asks Let's Encrypt. Routers that name the resolver "le" log that once at
+#   start and still serve the default certificate.
+# - Traefik carries every public host name as an alias on reverse-proxy, so
+#   containers reach https://auth.<domain> etc. through Traefik as on Prime.
+# - Containers that call other services server-side over HTTPS (OIDC token and
+#   userinfo, WebDAV, backchannel logout) trust the local CA.
+
+services:
+  core--traefik--edge:
+    networks:
+      reverse-proxy:
+        aliases:
+          - scs--reverse-proxy
+          - ${SCS_SUBDOMAIN}.${SCS_BASE_DOMAIN}
+          - manager.${SCS_SUBDOMAIN}.${SCS_BASE_DOMAIN}
+          - auth.${SCS_SUBDOMAIN}.${SCS_BASE_DOMAIN}
+          - drive.${SCS_SUBDOMAIN}.${SCS_BASE_DOMAIN}
+          - code.${SCS_SUBDOMAIN}.${SCS_BASE_DOMAIN}
+          - office.${SCS_SUBDOMAIN}.${SCS_BASE_DOMAIN}
+          - webprotege.${SCS_SUBDOMAIN}.${SCS_BASE_DOMAIN}
+          - ts.${SCS_SUBDOMAIN}.${SCS_BASE_DOMAIN}
+          - dbms.${SCS_SUBDOMAIN}.${SCS_BASE_DOMAIN}
+          - deployments.${SCS_SUBDOMAIN}.${SCS_BASE_DOMAIN}
+          - reverse-proxy.${SCS_SUBDOMAIN}.${SCS_BASE_DOMAIN}
+          - health.${SCS_SUBDOMAIN}.${SCS_BASE_DOMAIN}
+          - docs.${SCS_SUBDOMAIN}.${SCS_BASE_DOMAIN}
+          - 3d.${SCS_SUBDOMAIN}.${SCS_BASE_DOMAIN}
+          - edge.${SCS_SUBDOMAIN}.${SCS_BASE_DOMAIN}
+          - project-website.${SCS_SUBDOMAIN}.${SCS_BASE_DOMAIN}
+    volumes:
+      - ${SCS_ROOT_PATH}/local-tls:/etc/traefik/dynamic:ro
+    # Replaces the whole list of docker-compose.yml: the same flags without the
+    # "le" resolver, plus the file provider. Keep it in step with that list.
+    command:
+      - --providers.docker
+      - --providers.docker.exposedbydefault=false
+      - --providers.file.directory=/etc/traefik/dynamic
+      - --providers.file.watch=true
+      - --entrypoints.web.address=:80
+      - --entrypoints.websecure.address=:443
+      - --entrypoints.web.http.redirections.entryPoint.to=websecure
+      - --entrypoints.web.http.redirections.entryPoint.scheme=https
+      - --entrypoints.web.http.redirections.entryPoint.permanent=true
+      - --entrypoints.web.http.redirections.entryPoint.priority=43
+      - --accesslog
+      - --log
+      - --api
+      - --api.dashboard=true
+
+  # local-tls/ca-bundle.crt = the host's system CA bundle plus the local CA.
+  manager--drupal--app:
+    volumes:
+      - ${SCS_ROOT_PATH}/local-tls/ca-bundle.crt:/etc/ssl/certs/ca-certificates.crt:ro
+  nextcloud--nextcloud--app:
+    volumes:
+      - ${SCS_ROOT_PATH}/local-tls/ca-bundle.crt:/etc/ssl/certs/ca-certificates.crt:ro
+  jupyterhub--jupyterhub--app:
+    volumes:
+      - ${SCS_ROOT_PATH}/local-tls/ca-bundle.crt:/etc/ssl/certs/ca-certificates.crt:ro
+    environment:
+      SSL_CERT_FILE: /etc/ssl/certs/ca-certificates.crt
+      REQUESTS_CA_BUNDLE: /etc/ssl/certs/ca-certificates.crt
+  dbms--phpmyadmin--app:
+    volumes:
+      - ${SCS_ROOT_PATH}/local-tls/ca-bundle.crt:/etc/ssl/certs/ca-certificates.crt:ro
+  dbms--forwardauth--proxy:
+    volumes:
+      - ${SCS_ROOT_PATH}/local-tls/ca-bundle.crt:/etc/ssl/certs/ca-certificates.crt:ro
+    environment:
+      SSL_CERT_FILE: /etc/ssl/certs/ca-certificates.crt
+  core--docsauth--proxy:
+    volumes:
+      - ${SCS_ROOT_PATH}/local-tls/ca-bundle.crt:/etc/ssl/certs/ca-certificates.crt:ro
+    environment:
+      SSL_CERT_FILE: /etc/ssl/certs/ca-certificates.crt
+  health--health--app:
+    volumes:
+      - ${SCS_ROOT_PATH}/local-tls/ca-bundle.crt:/etc/ssl/certs/ca-certificates.crt:ro
+    environment:
+      NODE_EXTRA_CA_CERTS: /etc/ssl/certs/ca-certificates.crt
+  # WebDAV mounts of Drives and Team Folders go to https://drive.<domain>.
+  core--rclone--sidecar:
+    volumes:
+      - ${SCS_ROOT_PATH}/local-tls/ca-bundle.crt:/etc/ssl/certs/ca-certificates.crt:ro
+    environment:
+      SSL_CERT_FILE: /etc/ssl/certs/ca-certificates.crt
+  # The JVM reads only its own truststore (image cacerts plus the local CA).
+  webprotege--webprotege--app:
+    volumes:
+      - ${SCS_ROOT_PATH}/local-tls/webprotege-cacerts:/docker-java-home/lib/security/cacerts:ro
+  # Backchannel logout calls https://drive.<domain>; truststore-paths adds the
+  # local CA to Keycloak's default truststore.
+  keycloak--keycloak--app:
+    volumes:
+      - ${SCS_ROOT_PATH}/local-tls/ca.crt:/opt/keycloak/conf/truststores/scs-local-ca.crt:ro
+    environment:
+      KC_TRUSTSTORE_PATHS: /opt/keycloak/conf/truststores/scs-local-ca.crt

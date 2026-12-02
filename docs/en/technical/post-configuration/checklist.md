@@ -95,8 +95,8 @@ Use this checklist after the whole environment has started (`docker compose up -
   ```
 
 - [ ] **OpenID / Social Login** — Configure the Social Login app with Keycloak:
-  - Discovery URL or issuer: `https://&lt;KC_DOMAIN&gt;/realms/&lt;KC_REALM&gt;` (e.g. `https://auth.scs.localhost/realms/main`).
-  - Client ID: same as the Nextcloud client in Keycloak (typically the value of `NEXTCLOUD_NEXTCLOUD_DOMAIN`, e.g. `http://drive.scs.localhost` or the domain used as client ID in the realm).
+  - Discovery URL or issuer: `https://&lt;KC_DOMAIN&gt;/realms/&lt;KC_REALM&gt;` (e.g. `https://auth.scs.test/realms/main`).
+  - Client ID: same as the Nextcloud client in Keycloak (typically the value of `NEXTCLOUD_NEXTCLOUD_DOMAIN`, e.g. `https://drive.scs.test` or the domain used as client ID in the realm).
   - Client secret: value of `NEXTCLOUD_CLIENT_SECRET` from `.env`.
   - Redirect URL: must match the Nextcloud domain (e.g. `https://&lt;NEXTCLOUD_DOMAIN&gt;/apps/sociallogin/oidc/callback` or as required by the app).
 

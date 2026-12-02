@@ -111,7 +111,7 @@ Override files are copied from `00_custom_configs/<stack>/docker/` to each stack
 - Realm is generated from `00_custom_configs/keycloak/templates/realm/scs-realm.json.tpl` (pre-install) and imported at startup.
 - Clients: JupyterHub (by `JUPYTERHUB_DOMAIN`), Nextcloud (by `NEXTCLOUD_NEXTCLOUD_DOMAIN`), SCS Manager (by `SCS_MANAGER_DOMAIN`), phpMyAdmin/DBMS (by `SCS_DBMS_DOMAIN`), WebProtégé, DIDMOS. Each has a client secret from `.env`.
 - Uses the shared MariaDB for persistence.
-- Exposed via Traefik on the Keycloak domain (e.g. `auth.scs.localhost`).
+- Exposed via Traefik on the Keycloak domain (e.g. `auth.scs.test`).
 
 ### SCS Manager
 

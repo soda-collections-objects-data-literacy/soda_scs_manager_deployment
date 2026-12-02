@@ -36,7 +36,7 @@ The `docs/en/technical/troubleshooting/` directory contains test scripts to veri
 **Usage:**
 ```bash
 ./docs/en/technical/troubleshooting/test-nextcloud-wellknown.bash [domain]
-# Default domain: drive.scs.localhost
+# Default domain: drive.scs.test
 ```
 
 **What it checks:**

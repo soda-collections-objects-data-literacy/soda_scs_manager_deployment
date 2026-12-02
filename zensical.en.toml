@@ -79,6 +79,7 @@ nav = [
       { "Prerequisites" = "technical/initial-setup/prerequisites.md" },
       { "Network creation" = "technical/initial-setup/network-creation.md" },
       { "Pre-start steps" = "technical/initial-setup/pre-start-steps.md" },
+      { "Local development (TLS)" = "technical/initial-setup/local-development.md" },
     ] },
     { "Post-start" = [
       { "Overview" = "technical/post-start/index.md" },

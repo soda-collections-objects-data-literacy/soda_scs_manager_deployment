@@ -98,6 +98,12 @@ See also [Private files](configs/private-files.md) for WissKI vs Manager private
 | `docker/docker-compose.override.yml` | Traefik/networks; image `webprotege:scs`; Mongo aliases |
 | `patches/` | Deltas vs upstream (OIDC SSO, project REST API, Docker build) — see `patches/README.md` |
 
+### `local-tls/docker/`
+
+| File | Effect |
+|------|--------|
+| `docker-compose.local-tls.yml` | Local development profile, appended last to `COMPOSE_FILE`: Traefik with the certificate from `local-tls/` instead of ACME, Traefik aliases for the public host names, and the local CA in the containers that call other services over HTTPS (CA bundle; truststores for WebProtégé and Keycloak). Needs `01_scripts/global/local-tls.bash` first — see [Local development](../initial-setup/local-development.md) |
+
 ### `default-page/`
 
 | File | Effect |

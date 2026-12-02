@@ -30,7 +30,7 @@ Once all services are started:
   docker compose exec core--mariadb--db mariadb -u root -p"${SCS_DB_ROOT_PASSWORD}" -e "SHOW DATABASES;"
   ```
 
-- Access Keycloak at `https://<KC_DOMAIN>` (e.g. `https://auth.scs.localhost`) and log in with `KC_BOOTSTRAP_ADMIN_USERNAME` and `KC_BOOTSTRAP_ADMIN_PASSWORD` from `.env`.
+- Access Keycloak at `https://<KC_DOMAIN>` (e.g. `https://auth.scs.test`) and log in with `KC_BOOTSTRAP_ADMIN_USERNAME` and `KC_BOOTSTRAP_ADMIN_PASSWORD` from `.env`.
 
 - Access other services at their configured domains (e.g. SCS Manager, Nextcloud, JupyterHub) to confirm they respond. Some will require [post-configuration](../post-configuration/index.md) before they work fully (e.g. OpenID client config, Social Login, group scopes).
 

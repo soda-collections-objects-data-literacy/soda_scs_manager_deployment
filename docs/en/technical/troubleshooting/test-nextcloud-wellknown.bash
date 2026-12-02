@@ -3,7 +3,7 @@
 # Test Nextcloud .well-known URLs
 # Run from anywhere. Pass your Nextcloud domain as argument.
 
-DOMAIN="${1:-drive.scs.localhost}"
+DOMAIN="${1:-drive.scs.test}"
 
 echo "========================================"
 echo "Testing Nextcloud .well-known URLs"

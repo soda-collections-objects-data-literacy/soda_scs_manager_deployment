@@ -38,3 +38,9 @@ volumes/
 
 # AI
 /plans/
+
+# Local development profile: CA, keys and bundles from 01_scripts/global/local-tls.bash.
+/local-tls/
+/local-tls-ca/
+# Per-host Compose file of a development machine (appended to COMPOSE_FILE last).
+/docker-compose.local.yml
