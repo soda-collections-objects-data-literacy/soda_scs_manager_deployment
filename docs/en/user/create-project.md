@@ -65,7 +65,7 @@ The check lists name, note, applications, and people. In the picture, applicatio
 
 ## Demo project
 
-When your account is approved you get a demo project. It is created on the first sign-in, already during the introduction, and you do not choose it. It includes WissKI, JupyterHub, and WebProtégé, with sample data. Setup takes a few minutes. There is no second demo project per account. You still create a project of your own with **Projekt anlegen**.
+If your platform offers a demo project, you get it when your account is approved. It is created on the first sign-in, already during the introduction, and you do not choose it. It includes WissKI, JupyterHub, and WebProtégé, with sample data. Setup takes a few minutes. There is no second demo project per account. You still create a project of your own with **Projekt anlegen**.
 
 The result looks like this:
 

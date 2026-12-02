@@ -17,7 +17,7 @@ flowchart LR
 
 1. [Registrierung](registrierung.md) — Konto beantragen und auf die Freigabe warten.
 2. [Anmeldung](anmeldung.md) — mit dem SCS-Login auf die Projektseite kommen.
-3. [Projekt anlegen](projekt-anlegen.md) — eigenes Projekt. Das Demo-Projekt ist schon da.
+3. [Projekt anlegen](projekt-anlegen.md) — eigenes Projekt. Das Demo-Projekt ist schon da, sofern eure Plattform eins anbietet.
 4. [Anwendungen](anwendungen.md) — WissKI, JupyterHub, WebProtégé, SQL-Datenbank und Triplestore.
 5. [Projektmitglieder](mitglieder.md) — Personen einladen, annehmen, entfernen.
 6. [Projektdateien](projektdateien.md) — der gemeinsame Ordner in Drive, JupyterHub und WissKI.

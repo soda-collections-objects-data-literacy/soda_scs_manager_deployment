@@ -65,7 +65,7 @@ Die Prüfung listet Name, Notiz, Anwendungen und Personen. Im Bild sind Anwendun
 
 ## Demo-Projekt
 
-Mit der Freigabe deines Kontos bekommst du ein Demo-Projekt. Es wird beim ersten Login angelegt, schon während der Einführung, und du musst es nicht auswählen. Es enthält WissKI, JupyterHub und WebProtégé mit Beispieldaten. Das Einrichten dauert einige Minuten. Ein zweites Demo-Projekt pro Konto gibt es nicht. Ein eigenes Projekt legst du zusätzlich über **Projekt anlegen** an.
+Wenn eure Plattform ein Demo-Projekt anbietet, bekommst du es mit der Freigabe deines Kontos. Es wird beim ersten Login angelegt, schon während der Einführung, und du musst es nicht auswählen. Es enthält WissKI, JupyterHub und WebProtégé mit Beispieldaten. Das Einrichten dauert einige Minuten. Ein zweites Demo-Projekt pro Konto gibt es nicht. Ein eigenes Projekt legst du zusätzlich über **Projekt anlegen** an.
 
 Das Ergebnis sieht so aus:
 

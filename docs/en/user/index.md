@@ -17,7 +17,7 @@ flowchart LR
 
 1. [Registration](registration.md) — request an account and wait for approval.
 2. [Sign in](sign-in.md) — reach the project page with the SCS login.
-3. [Create a project](create-project.md) — your own project. The demo project is already there.
+3. [Create a project](create-project.md) — your own project. The demo project, if your platform offers one, is already there.
 4. [Applications](applications.md) — WissKI, JupyterHub, WebProtégé, SQL database, and triplestore.
 5. [Project members](members.md) — invite people, accept, remove.
 6. [Project files](project-files.md) — the shared folder in Drive, JupyterHub, and WissKI.
