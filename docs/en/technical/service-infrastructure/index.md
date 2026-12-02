@@ -157,14 +157,13 @@ The `.po` path must be absolute. Drush resolves a relative path from the Drupal 
 - Deltas vs [protegeproject/webprotege](https://github.com/protegeproject/webprotege) (not a fork) live in `00_custom_configs/webprotege/patches/README.md`: OIDC SSO, project REST (owner permissions, collaborators, trash), and the Docker build.
 - Users sign in with Keycloak OIDC (`preferred_username`, sanitised to `[a-z0-9_.-]`). SCS Manager stores the ontology-project UUID on the Drupal project field `webprotegeProjectId`.
 - Creating an SCS project calls `POST /data/projects` with `Authorization: apikey <key>` and then grants `EDIT` to members (`PUT /data/projects/{id}/collaborators/{user}`). The project-page WebProtégé card deep-links to `#projects/{uuid}/perspectives/69df8fa8-4f84-499e-9341-28eb5085c40b`. The dashboard card stays on `#projects/list`.
-- **API key (once per environment):** rebuild/recreate `webprotege` after Java changes, then generate a key for a user with `CREATE_EMPTY_PROJECT`:
+- **API key (once per environment):** the manager needs the key of an account with `CREATE_EMPTY_PROJECT`. Only the application role `ProjectCreator` grants it (`create-admin-account` gives `SystemAdmin`, which cannot create projects). After `webprotege` runs with the current image:
 
   ```bash
-  docker compose up -d --force-recreate --build webprotege--webprotege--app
-  docker exec -it webprotege--webprotege--app java -jar /webprotege-cli.jar generate-api-key
+  bash 01_scripts/webprotege/setup-api-key.bash
   ```
 
-  Store the key in SCS Manager settings (WebProtégé → API key), not in git. Optional **API base URL** `http://webprotege:8080` for Docker-internal REST (Today alias until soak; Target `http://webprotege--webprotege--app:8080`). Run `drush updb` for field `webprotegeProjectId` (update 11028) and rebuild caches. Then backfill existing SCS projects (owners + member EDIT):
+  The script creates the service account `scs-manager` with `ProjectCreator` (CLI `create-service-account`), generates a key and stores it in the SCS Manager settings (WebProtégé → API key) without printing it; it does nothing if a key is set (`--force` replaces it). Optional **API base URL** `http://webprotege:8080` for Docker-internal REST (Today alias until soak; Target `http://webprotege--webprotege--app:8080`). Run `drush updb` for field `webprotegeProjectId` (update 11028) and rebuild caches. Then backfill existing SCS projects (owners + member EDIT):
 
   ```bash
   scs-drush soda_scs_manager:backfill-webprotege-projects --dry-run --all

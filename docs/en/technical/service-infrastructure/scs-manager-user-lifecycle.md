@@ -135,7 +135,7 @@ Idempotent: already linked projects only re-grant member `EDIT`. Owner is set as
 
 The project-page WebProtégé card deep-links with `?project=` to `#projects/{uuid}/perspectives/69df8fa8-4f84-499e-9341-28eb5085c40b`. The dashboard card has no project context and opens `#projects/list`.
 
-API key and optional Docker-internal API base URL live in SCS Manager settings (WebProtégé tab). Generate the key with `docker exec -it webprotege--webprotege--app java -jar /webprotege-cli.jar generate-api-key`; do not commit it.
+API key and optional Docker-internal API base URL live in SCS Manager settings (WebProtégé tab). `bash 01_scripts/webprotege/setup-api-key.bash` creates the service account `scs-manager` with the application role `ProjectCreator` (which grants `CREATE_EMPTY_PROJECT`), generates its key and stores it there; the key is never printed or committed.
 
 ---
 
@@ -214,7 +214,7 @@ Token URL and realm come from the same Keycloak settings block (`initKeycloakGen
 | JupyterHub → Notebook container name prefix | Default `jupyter-`; must match DockerSpawner naming (`jupyter-{drupalAccountName}`) |
 | WebProtégé → Host | Public WebProtégé URL |
 | WebProtégé → API base URL | Optional Docker-internal origin (`http://webprotege:8080`); falls back to host |
-| WebProtégé → API key | Service-account key with `CREATE_EMPTY_PROJECT`; leave blank on save to keep the current value |
+| WebProtégé → API key | Key of the service account `scs-manager` (role `ProjectCreator`, set by `01_scripts/webprotege/setup-api-key.bash`); leave blank on save to keep the current value |
 
 ---
 

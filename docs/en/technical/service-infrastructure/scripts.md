@@ -109,7 +109,8 @@ Heartbeats feed `drush scs:check` / the Manager status report so a missing timer
 | Script | Effect | When |
 |--------|--------|------|
 | `webprotege/webprotege-backup.bash` | MongoDB + app volumes | Backup |
-| `webprotege/configure-oidc.bash` | Write `WEBPROTEGE_OIDC_*` into `.env` and recreate | Manual |
+| `webprotege/configure-oidc.bash` | Change `WEBPROTEGE_OIDC_*` in `.env` and recreate WebProtégé (new installs get SSO from `example-env` and the realm template) | Manual |
+| `webprotege/setup-api-key.bash` | Service account `scs-manager` (role `ProjectCreator`), API key into the manager settings | Once after WebProtégé runs |
 
 ### Project website
 

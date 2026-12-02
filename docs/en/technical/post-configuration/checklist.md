@@ -51,6 +51,8 @@ Use this checklist after the whole environment has started (`docker compose up -
 
 - [ ] **Docs and settings** — Confirm SCS Manager settings at `/admin/config/soda-scs-manager/settings`. If the product exposes a docs path, ensure the base URL or path is correct.
 
+- [ ] **WebProtégé API key** — Once WebProtégé runs, `bash 01_scripts/webprotege/setup-api-key.bash` creates the service account `scs-manager` with the role `ProjectCreator`, generates its key and stores it in the manager settings. Done when `docker exec manager--drupal--app drush scs:check` reports no error for the WebProtégé API key.
+
 - [ ] **SMTP config** — Ensure SMTP (outgoing mail) is configured and working in Drupal (e.g. Configuration → System → Basic site settings → SMTP Authentication Support, or the mail system in use). If SMTP is not working, user registration will fail because verification or welcome emails cannot be sent.
 
 ---
