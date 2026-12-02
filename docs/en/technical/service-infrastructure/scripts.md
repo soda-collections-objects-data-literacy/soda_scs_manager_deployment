@@ -72,6 +72,8 @@ Heartbeats feed `drush scs:check` / the Manager status report so a missing timer
 | `scs-manager-stack/pre-install.sh` | Manager DB/user; generate OpenID client YAML into `scs-manager-stack/custom_configs/` | `start.sh` |
 | `scs-manager-stack/scs-manager-backup.bash` | DB + volumes (maintenance mode) | Backup |
 | `scs-manager-stack/fix-www-data-shared-edit.bash` | setgid/ACL on custom module/theme for shared edit | Manual (root) |
+| `scs-manager-stack/apply-openid-settings.bash` | Sets `openid_connect.settings` (SSO button, SSO registration, logout path, administrator role from `KC_ADMIN_GROUPS`); `--check` shows the changes and the current administrators without saving | Once after the first Manager start |
+| `scs-manager-stack/apply-snapshot-host-path.bash` | Sets `snapshotHostPath` from the manager's snapshot mount; pulls `alpine:latest` for helper containers | Once after the first Manager start |
 | `scs-manager-stack/cleanup.sh` | Tear down Manager DB/user/OIDC file (**destructive**) | Manual |
 
 ### Nextcloud
