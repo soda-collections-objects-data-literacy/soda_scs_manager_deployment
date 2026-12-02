@@ -74,6 +74,7 @@ Die Heartbeats speisen `drush scs:check` und den Statusbericht des Managers, dam
 | `scs-manager-stack/fix-www-data-shared-edit.bash` | setgid/ACL auf Custom-Modul und Theme für gemeinsames Bearbeiten | Manuell (root) |
 | `scs-manager-stack/apply-openid-settings.bash` | Setzt `openid_connect.settings` (SSO-Button, SSO-Registrierung, Logout-Pfad, Administrator-Rolle aus `KC_ADMIN_GROUPS`); `--check` zeigt die Änderungen und die aktuellen Administratoren, ohne zu speichern | Einmal nach dem ersten Manager-Start |
 | `scs-manager-stack/apply-snapshot-host-path.bash` | Setzt `snapshotHostPath` aus dem Snapshot-Mount des Managers; zieht `alpine:latest` für Hilfscontainer | Einmal nach dem ersten Manager-Start |
+| `scs-manager-stack/run-kernel-tests.bash` | Führt die Kernel-Tests des Moduls parallel gegen eine Wegwerf-MariaDB im RAM aus (danach entfernt); `-j` setzt die Zahl paralleler Prozesse | Nur auf Dev, vor einem Modul-Release |
 | `scs-manager-stack/cleanup.sh` | Entfernt Manager-DB, Benutzer und die OIDC-Datei (**zerstörend**) | Manuell |
 
 ### Nextcloud
