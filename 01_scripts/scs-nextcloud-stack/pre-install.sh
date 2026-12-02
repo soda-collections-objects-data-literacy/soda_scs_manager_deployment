@@ -50,3 +50,25 @@ echo "Flushing privileges..."
 docker exec "${SCS_CONTAINER_DATABASE}" mariadb -u root -p"${SCS_DB_ROOT_PASSWORD}" -e "FLUSH PRIVILEGES;"
 
 echo "Nextcloud database and user created successfully."
+
+# The override bind-mounts scs_manager_integration inside custom_apps. On an
+# empty volume Docker then creates custom_apps as root, the image skips the
+# non-empty directory, and every app install fails. Prepare it for www-data
+# (uid 33) before the first start; an existing install is only touched when
+# custom_apps still belongs to root.
+NEXTCLOUD_VOLUME="nextcloud-data"
+NEXTCLOUD_UID=33
+REPO_ROOT="${REPO_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
+if ! docker volume inspect "${NEXTCLOUD_VOLUME}" >/dev/null 2>&1; then
+    echo "Creating the Nextcloud volume ${NEXTCLOUD_VOLUME}..."
+    (cd "${REPO_ROOT}" && docker compose up --no-start --no-deps nextcloud--nextcloud--app)
+fi
+echo "Preparing custom_apps in ${NEXTCLOUD_VOLUME} for www-data..."
+docker run --rm -v "${NEXTCLOUD_VOLUME}:/html" alpine:3.20 sh -c "
+    if [ ! -e /html/version.php ]; then chown ${NEXTCLOUD_UID}:${NEXTCLOUD_UID} /html; fi
+    mkdir -p /html/custom_apps
+    if [ \"\$(stat -c %u /html/custom_apps)\" = 0 ]; then
+        chown ${NEXTCLOUD_UID}:${NEXTCLOUD_UID} /html/custom_apps
+        echo 'custom_apps now belongs to www-data.'
+    fi
+"
