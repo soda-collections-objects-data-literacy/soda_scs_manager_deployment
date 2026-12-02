@@ -2,7 +2,7 @@
 # Sets the SCS defaults of openid_connect.settings on the SCS Manager site:
 # SSO button above the login form, SSO users may register, Keycloak session
 # ends with the Drupal logout, and members of KC_ADMIN_GROUPS receive the
-# Drupal role administrator.
+# Drupal role administrator. Mappings of other roles (e.g. scs_user) are kept.
 #
 # Without it the module defaults stay active: no SSO button, and the first SSO
 # login of an approved user fails with "Only administrators can register new
@@ -43,6 +43,11 @@ docker exec -e SCS_ADMIN_GROUP="${KC_ADMIN_GROUPS}" -e SCS_CHECK_ONLY="${check_o
     throw new \RuntimeException("SCS_ADMIN_GROUP is empty.");
   }
   $checkOnly = getenv("SCS_CHECK_ONLY") === "1";
+  $config = \Drupal::configFactory()->getEditable("openid_connect.settings");
+  // Only the administrator mapping is ours; mappings set by hand for other
+  // roles stay.
+  $roleMappings = $config->get("role_mappings") ?? [];
+  $roleMappings["administrator"] = [$group];
   $values = [
     "user_login_display" => "above",
     "always_save_userinfo" => TRUE,
@@ -52,9 +57,8 @@ docker exec -e SCS_ADMIN_GROUP="${KC_ADMIN_GROUPS}" -e SCS_CHECK_ONLY="${check_o
     "redirect_login" => "/soda-scs-manager",
     "redirect_logout" => "/user/login",
     "force_reset_role_mappings" => TRUE,
-    "role_mappings" => ["administrator" => [$group]],
+    "role_mappings" => $roleMappings,
   ];
-  $config = \Drupal::configFactory()->getEditable("openid_connect.settings");
   $changed = 0;
   foreach ($values as $key => $value) {
     $current = $config->get($key);
