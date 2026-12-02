@@ -185,7 +185,7 @@ docker exec nextcloud--nextcloud--app php /var/www/html/occ app:enable <app-name
 
 Ist eine App inkompatibel, auf ein Update warten und sie so lange abgeschaltet lassen.
 
-Team Folders (`groupfolders`) und `scs_manager_integration` schaltet `scs-nextcloud-stack/hooks/post-upgrade/ensure-scs-apps.sh` beim nächsten Image-Upgrade wieder ein. Auf einer Instanz, auf der diese Apps nie installiert waren, einmal `install-scs-manager-integration.sh` ausführen, wie in der [Post-Configuration-Checkliste](../post-configuration/checklist.md) beschrieben.
+Team Folders (`groupfolders`) und `scs_manager_integration` schaltet `scs-nextcloud-stack/hooks/post-upgrade/ensure-scs-apps.sh` beim nächsten Image-Upgrade wieder ein. Auf einer Instanz, auf der diese Apps nie installiert waren, einmal `22-install-scs-manager-integration.sh` ausführen, wie in der [Post-Configuration-Checkliste](../post-configuration/checklist.md) beschrieben.
 
 #### OnlyOffice oder SSO nach dem Upgrade kaputt
 

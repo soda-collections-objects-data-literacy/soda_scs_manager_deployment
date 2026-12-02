@@ -163,24 +163,24 @@ Replace `main` with your `KC_REALM` and `webprotege.example.com` with `WEBPROTEG
 | App | Purpose |
 |-----|---------|
 | **user_oidc** | Drive web login (**Anmelden mit SCS SSO Login**) + Bearer token validation for API requests |
-| **sociallogin** | Installed by post-install hook only to supply Keycloak client settings; **disabled** after `configure-user-oidc-bearer.sh` to avoid a second login button |
+| **sociallogin** | Installed by post-install hook only to supply Keycloak client settings; **disabled** after `40-configure-user-oidc-bearer.sh` to avoid a second login button |
 | **ID4me** (in `user_oidc`) | Optional domain-based OIDC discovery — **disabled**; SCS uses a fixed Keycloak provider only |
 
-Install and configure (post-install hooks: `install-sociallogin.sh`, `install-user-oidc.sh`, then `configure-user-oidc-bearer.sh`):
+Install and configure (post-install hooks: `30-install-sociallogin.sh`, `31-install-user-oidc.sh`, then `40-configure-user-oidc-bearer.sh`):
 
 ```bash
 docker exec nextcloud--nextcloud php /var/www/html/occ app:install sociallogin
 docker exec nextcloud--nextcloud php /var/www/html/occ app:enable sociallogin
 docker exec nextcloud--nextcloud php /var/www/html/occ app:install user_oidc
 docker exec nextcloud--nextcloud php /var/www/html/occ app:enable user_oidc
-docker exec nextcloud--nextcloud bash /docker-entrypoint-hooks.d/post-installation/configure-user-oidc-bearer.sh
+docker exec nextcloud--nextcloud bash /docker-entrypoint-hooks.d/post-installation/40-configure-user-oidc-bearer.sh
 ```
 
 The bearer hook reads Keycloak client settings from sociallogin, registers a single `user_oidc` provider named **SCS SSO Login**, disables ID4me, enforces SSO-only login (`hide_login_form`, `allow_multiple_user_backends=0`), then disables sociallogin.
 
 ### 2.2 SSO-only login (no default password form)
 
-Drive web login is restricted to Keycloak SSO. The post-install hook `configure-user-oidc-bearer.sh` sets:
+Drive web login is restricted to Keycloak SSO. The post-install hook `40-configure-user-oidc-bearer.sh` sets:
 
 | Setting | Value | Effect |
 |---------|-------|--------|
@@ -372,7 +372,7 @@ docker exec nextcloud--nextcloud php /var/www/html/occ user_oidc:provider:delete
 docker exec nextcloud--nextcloud php /var/www/html/occ app:disable sociallogin -n
 ```
 
-Or re-run `configure-user-oidc-bearer.sh`.
+Or re-run `40-configure-user-oidc-bearer.sh`.
 
 ### 404 on `/apps/user_oidc/sls` during logout
 
@@ -418,7 +418,7 @@ Danach Logout erneut testen. Alternativ **30 Minuten warten** (Sperre läuft ab)
 
 **Prävention** (bereits im Post-Install-Hook):
 
-- `auth.bruteforce.max-attempts` = `25` in `configure-nextcloud.sh` (etwas höher für NAT/Uni-Netze)
+- `auth.bruteforce.max-attempts` = `25` in `10-configure-nextcloud.sh` (etwas höher für NAT/Uni-Netze)
 - Provider korrekt konfigurieren (`postlogouturi`, kein Legacy-Provider) — erfolgreicher Logout zählt **nicht** als Fehlversuch
 
 ### Token claims for debugging
@@ -482,7 +482,7 @@ Relevant variables for the SCS deployment:
 | `KC_DOMAIN` | Keycloak base URL (e.g. `https://auth.example.com`) |
 | `KC_REALM` | Keycloak realm name |
 
-Post-install hooks (`configure-user-oidc-bearer.sh`, `install-sociallogin.sh`) use these to configure Nextcloud automatically.
+Post-install hooks (`40-configure-user-oidc-bearer.sh`, `30-install-sociallogin.sh`) use these to configure Nextcloud automatically.
 
 ---
 

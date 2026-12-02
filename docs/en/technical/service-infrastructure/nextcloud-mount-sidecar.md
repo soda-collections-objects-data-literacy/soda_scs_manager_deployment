@@ -119,7 +119,7 @@ account (idempotent) and one app password:
 
 ```bash
 docker exec -u www-data -e CREATE_APP_PASSWORD=1 nextcloud--nextcloud--app \
-  bash /docker-entrypoint-hooks.d/post-installation/create-project-mount-user.sh
+  bash /docker-entrypoint-hooks.d/post-installation/50-create-project-mount-user.sh
 ```
 
 Every run with `CREATE_APP_PASSWORD=1` creates another app password; revoke

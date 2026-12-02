@@ -104,7 +104,7 @@ Use this checklist after the whole environment has started (`docker compose up -
 
   ```bash
   docker exec -u www-data nextcloud--nextcloud--app \
-    bash /docker-entrypoint-hooks.d/post-installation/install-scs-manager-integration.sh
+    bash /docker-entrypoint-hooks.d/post-installation/22-install-scs-manager-integration.sh
   ```
 
   Then register folders for projects that already exist:
