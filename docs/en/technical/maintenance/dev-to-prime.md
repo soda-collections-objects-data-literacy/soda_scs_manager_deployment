@@ -139,7 +139,7 @@ When the change is only in the deployment (`docker-compose.yml`, `00_custom_conf
 
 ### 2. Check out on Prime
 
-`start.sh` moves submodules with `--remote` to the branch tip, not to the pointer in the deployment commit. For this update, run the two commands on their own:
+`start.sh` also runs `git pull` and `git submodule update --init --recursive`, but then repeats the whole setup. For this update, run the two commands on their own:
 
 ```bash
 cd /var/deploy/soda_scs_manager_deployment

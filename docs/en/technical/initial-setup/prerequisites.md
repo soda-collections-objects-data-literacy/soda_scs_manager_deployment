@@ -33,7 +33,7 @@ The deployment needs GitHub for two purposes:
 - **SSH (recommended):** Add your SSH key to GitHub and clone/pull using SSH URLs (`git@github.com:...`).
 - **HTTPS:** Use a Personal Access Token when Git prompts for a password.
 
-After cloning, run `git submodule update --init --recursive`; `start.sh` also updates submodules.
+After cloning, run `git submodule update --init --recursive`; `start.sh` runs it again and checks out the pinned submodule commits.
 
 ## Environment file (`.env`)
 

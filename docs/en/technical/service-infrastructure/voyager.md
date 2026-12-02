@@ -99,6 +99,6 @@ git add scs-voyager && git commit -m "chore(voyager): bump to v0.xx.y"
 docker compose build voyager--voyager--app && docker compose up -d voyager--voyager--app
 ```
 
-`start.sh` runs `git submodule update --remote`, which moves `scs-voyager/` to the fork's `master`. Keep `master` on the release you want to deploy.
+Deployments check out the commit the deployment pins, so a new release goes live only with the pointer commit (`git add scs-voyager` above). Keep the fork's `master` on that release as well.
 
 The Dockerfile fails the build if upstream renames the patched strings (`CVAssetReader.ts` default asset path, Analytics block in `explorer.hbs`); adjust the `sed` patterns in that case.

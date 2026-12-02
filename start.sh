@@ -97,11 +97,10 @@ echo "----------------------------------------"
 echo "Updating main repository..."
 git pull
 
-echo "Initializing and updating submodules..."
+# Check out the commits the deployment pins. Moving to branch tips (--remote)
+# would deploy code the deployment never tested, e.g. another WebProtégé branch.
+echo "Checking out the pinned submodule commits..."
 git submodule update --init --recursive
-
-echo "Updating submodules to latest commits..."
-git submodule update --remote --recursive
 
 echo "All repositories are up to date"
 # TODO: this should fail when submodules cannot be initialized

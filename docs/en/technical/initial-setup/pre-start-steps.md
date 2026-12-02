@@ -51,7 +51,7 @@ The reconcile timer is needed because the rclone sidecar loses all mounts when i
 ### Step 2: Update Git repositories and submodules
 
 - Runs `git pull` on the main repository.
-- Runs `git submodule update --init --recursive` and then `git submodule update --remote --recursive` to bring submodules up to date.
+- Runs `git submodule update --init --recursive`, which checks out the submodule commits the deployment pins. It does not move submodules to their branch tips.
 
 ### Step 3: Copy docker-compose override files
 

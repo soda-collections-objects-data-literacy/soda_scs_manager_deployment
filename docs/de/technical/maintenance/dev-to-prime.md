@@ -139,7 +139,7 @@ Liegt die Änderung nur im Deployment (`docker-compose.yml`, `00_custom_configs/
 
 ### 2. Auf Prime auschecken
 
-`start.sh` zieht Submodule mit `--remote` auf den Branch-Kopf, nicht auf den Zeiger aus dem Deployment-Commit. Für dieses Update die beiden Befehle einzeln:
+`start.sh` führt auch `git pull` und `git submodule update --init --recursive` aus, wiederholt danach aber die ganze Einrichtung. Für dieses Update die beiden Befehle einzeln:
 
 ```bash
 cd /var/deploy/soda_scs_manager_deployment
