@@ -287,7 +287,9 @@ SCS_MANAGER_DB_PASSWORD=scsmanagerpass
 SCS_MANAGER_DB_PORT=3306
 SCS_MANAGER_DB_ROOT_PASSWORD=scsmanagerrootpass
 SCS_MANAGER_DB_USER=scsmanager
-SCS_MANAGER_DRUPAL_PORT=8080
+# Host port of the manager with docker-compose.development.yml (direct access,
+# bypasses Traefik). Must differ from PROJECT_WEBSITE_PORT.
+SCS_MANAGER_PORT=8080
 # Dev: rolling CI tag "main". Prime: major release float "3" (or a full pin to roll back).
 # "local" only after a self-built image (Dockerfile work before CI).
 SCS_MANAGER_IMAGE_VERSION=main
@@ -337,7 +339,8 @@ PROJECT_WEBSITE_DB_USER=projectpage
 PROJECT_WEBSITE_DOMAIN=project-website.scs.test
 PROJECT_WEBSITE_IMAGE=drupal
 PROJECT_WEBSITE_MODE=production
-PROJECT_WEBSITE_PORT=8080
+# Host port of the project website Drupal. Must differ from SCS_MANAGER_PORT.
+PROJECT_WEBSITE_PORT=8081
 PROJECT_WEBSITE_REDIS_IMAGE_VERSION=8-alpine
 PROJECT_WEBSITE_SITE_NAME="SCS Project Page"
 PROJECT_WEBSITE_SERVICE_NAME=

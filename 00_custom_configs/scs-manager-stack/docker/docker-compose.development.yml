@@ -27,4 +27,6 @@ services:
       - ./scs-manager-stack/volumes/drupal-root/.devcontainer:/opt/drupal/web/modules/contrib/soda_scs_manager/.devcontainer
       # Xdebug settings for the host IDE (replaces the image's file).
       - ./scs-manager-stack/configs/php/zz-xdebug-debug.ini:/usr/local/etc/php/conf.d/zz-xdebug-custom.ini:ro
-    ports: !override ["8080:80"]  # 8080 for direct debugging (bypass Traefik timeout)
+    # Direct access for debugging (bypasses the Traefik timeout). Host port from
+    # SCS_MANAGER_PORT; it must differ from PROJECT_WEBSITE_PORT.
+    ports: !override ["${SCS_MANAGER_PORT:-8080}:80"]
