@@ -15,7 +15,7 @@ The deployment expects:
 
 1. **[Prerequisites](prerequisites.md)** — Install Docker, configure GitHub access, copy and edit `.env`.
 2. **[Pre-start steps](pre-start-steps.md)** — Once per host, install the Nextcloud mount units (shared bind + reconcile timer, `sudo` required). Then run `./start.sh` and understand what it does (network, overrides, database, pre-install scripts).
-3. After that, run `docker compose build` and then `docker compose up -d` to start all services ([details](pre-start-steps.md#after-startsh-completes)).
+3. After that, run `docker compose build` and then `docker compose up -d` to start all services ([details](pre-start-steps.md#after-startsh-completes)). On the first start Keycloak creates its schema and imports the realm, which can take five to ten minutes; until then `auth.<domain>` answers 503. `keycloak--keycloak--app` turns `healthy` when it is ready (`docker compose ps`, or `docker compose up -d --wait keycloak--keycloak--app`).
 4. Then follow the [Post-configuration checklist](../post-configuration/checklist.md) to configure each service (Keycloak, SCS Manager, Nextcloud, JupyterHub, etc.).
 
 On a laptop or VM without public host names, set up the [local development profile](local-development.md) before step 1.
