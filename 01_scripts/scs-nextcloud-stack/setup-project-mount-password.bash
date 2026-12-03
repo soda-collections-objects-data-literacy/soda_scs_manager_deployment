@@ -43,7 +43,16 @@ if [ ! -f "${ENV_FILE}" ]; then
 fi
 current="$(sed -n "s/^${ENV_KEY}=//p" "${ENV_FILE}" | tail -n 1)"
 if [ -n "${current}" ] && [ "${FORCE}" -ne 1 ]; then
-  echo "${ENV_KEY} is already set in .env; nothing to do (--force creates a new one)."
+  # The value may be in .env but not yet in the running manager (set by hand,
+  # or written with --no-restart).
+  if docker exec "${MANAGER_SERVICE}" printenv "${ENV_KEY}" >/dev/null 2>&1; then
+    echo "${ENV_KEY} is already set in .env and the manager; nothing to do (--force creates a new one)."
+  elif [ "${RESTART}" -eq 1 ]; then
+    echo "${ENV_KEY} is in .env but not in the manager; recreating it."
+    (cd "${ROOT_DIR}" && docker compose up -d "${MANAGER_SERVICE}")
+  else
+    echo "${ENV_KEY} is in .env but not in the manager. Recreate it: docker compose up -d ${MANAGER_SERVICE}"
+  fi
   exit 0
 fi
 
