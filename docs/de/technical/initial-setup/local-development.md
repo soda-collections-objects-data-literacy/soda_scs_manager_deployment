@@ -10,7 +10,7 @@ Das Deployment erwartet öffentliche Hostnamen mit Let's-Encrypt-Zertifikaten. A
 
 - Traefik liefert das lokale Zertifikat als Standardzertifikat aus (File-Provider) und hat keinen ACME-Resolver, kontaktiert also Let's Encrypt nie. Jeder Router, der den Resolver `le` nennt, schreibt beim Start einmal `Router uses a nonexistent certificate resolver` ins Log; er liefert trotzdem das lokale Zertifikat aus.
 - Traefik trägt jeden öffentlichen Hostnamen (`auth.`, `drive.`, `manager.` …) als Netzwerk-Alias auf `reverse-proxy`. Server-zu-Server-Aufrufe, etwa die OIDC-Token-Anfrage des Managers, erreichen Keycloak über Traefik, wie auf Prime.
-- Manager, Nextcloud, JupyterHub, phpMyAdmin samt Forward-Auth-Proxy, der Docs-Proxy, Health und der rclone-Sidecar erhalten ein CA-Bundle mit der lokalen CA; WebProtégé erhält dafür einen Java-Truststore, Keycloak einen `truststore-paths`-Eintrag.
+- Manager, Nextcloud, JupyterHub, phpMyAdmin samt Forward-Auth-Proxy, der Docs-Proxy, Health und der rclone-Sidecar erhalten ein CA-Bundle mit der lokalen CA; WebProtégé erhält dafür einen Java-Truststore, Keycloak einen `truststore-paths`-Eintrag, der OnlyOffice Document Server `NODE_EXTRA_CA_CERTS`.
 
 ## Warum nicht `*.localhost`
 

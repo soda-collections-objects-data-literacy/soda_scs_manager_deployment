@@ -10,7 +10,7 @@ The deployment expects public host names with Let's Encrypt certificates. On a l
 
 - Traefik serves the local certificate as its default certificate (file provider) and has no ACME resolver, so it never contacts Let's Encrypt. Each router that names the resolver `le` logs `Router uses a nonexistent certificate resolver` once at start; it still serves the local certificate.
 - Traefik carries every public host name (`auth.`, `drive.`, `manager.` …) as a network alias on `reverse-proxy`. Server-to-server calls such as the manager's OIDC token request reach Keycloak through Traefik, as on Prime.
-- The manager, Nextcloud, JupyterHub, phpMyAdmin and its forward-auth proxy, the docs proxy, Health and the rclone sidecar get a CA bundle with the local CA; WebProtégé gets a Java truststore with it, Keycloak a `truststore-paths` entry.
+- The manager, Nextcloud, JupyterHub, phpMyAdmin and its forward-auth proxy, the docs proxy, Health and the rclone sidecar get a CA bundle with the local CA; WebProtégé gets a Java truststore with it, Keycloak a `truststore-paths` entry, the OnlyOffice Document Server `NODE_EXTRA_CA_CERTS`.
 
 ## Why not `*.localhost`
 

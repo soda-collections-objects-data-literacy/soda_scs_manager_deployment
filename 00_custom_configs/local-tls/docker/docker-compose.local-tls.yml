@@ -95,6 +95,14 @@ services:
       - ${SCS_ROOT_PATH}/local-tls/ca-bundle.crt:/etc/ssl/certs/ca-certificates.crt:ro
     environment:
       SSL_CERT_FILE: /etc/ssl/certs/ca-certificates.crt
+  # The Document Server downloads documents from https://drive.<domain>. Its
+  # start script passes NODE_EXTRA_CA_CERTS to the Node processes, which add
+  # it to their built-in roots, so the local CA alone is enough.
+  nextcloud--ods--app:
+    volumes:
+      - ${SCS_ROOT_PATH}/local-tls/ca.crt:/usr/share/ca-certificates/scs-local-ca.crt:ro
+    environment:
+      NODE_EXTRA_CA_CERTS: /usr/share/ca-certificates/scs-local-ca.crt
   # The JVM reads only its own truststore (image cacerts plus the local CA).
   webprotege--webprotege--app:
     volumes:
