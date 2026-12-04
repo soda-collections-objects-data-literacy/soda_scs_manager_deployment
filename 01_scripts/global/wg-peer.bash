@@ -47,6 +47,7 @@ LISTEN_PORT="$(awk -F' *= *' '$1 == "ListenPort" { print $2; exit }' "$CONF")"
 LISTEN_PORT="${LISTEN_PORT:-51820}"
 
 valid_name() { [[ "$1" =~ ^[a-z_][a-z0-9_.-]{0,31}$ ]]; }
+valid_login() { [[ "$1" =~ ^[A-Za-z_][A-Za-z0-9_.-]{0,31}$ ]]; } # Linux logins may hold capitals
 
 # Peer blocks as "name<TAB>publickey<TAB>allowedips<TAB>login". Blocks this
 # script wrote carry "# scs-wg-peer: <name> login=<login>"; for others the
@@ -228,7 +229,7 @@ cmd_add() {
   done
   valid_name "$name" || die "name: lowercase letters, digits, . _ - (e.g. kamann or rnsrk-laptop)"
   login="${login:-$name}"
-  valid_name "$login" || die "invalid --user"
+  valid_login "$login" || die "invalid --user"
   getent passwd "$login" >/dev/null || die "no account '$login' on this host (use --user <login> for a second device)"
   peers | cut -f1 | grep -x "$name" >/dev/null && die "peer '$name' exists; remove it first"
 
