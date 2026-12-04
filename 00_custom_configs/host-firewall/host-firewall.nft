@@ -15,6 +15,13 @@ table inet host_firewall {
     elements = { 80, 443 }
   }
 
+  # Outside address and original port of a published container port that may
+  # pass besides 80/443. my.zsoda.de forwards to the project website's Varnish.
+  set forward_allow_v4 {
+    type ipv4_addr . inet_service
+    elements = { 23.88.75.61 . 3099 }
+  }
+
   chain input {
     type filter hook input priority filter - 5; policy drop;
 
@@ -52,6 +59,7 @@ table inet host_firewall {
     # From outside, Docker forwards only published ports on 80 and 443;
     # the original port counts, not the container port after DNAT.
     ct status dnat meta l4proto tcp ct original proto-dst @public_tcp return
+    ct status dnat meta l4proto tcp ip saddr . ct original proto-dst @forward_allow_v4 return
     ct status dnat limit rate 6/minute burst 10 packets log prefix "host-firewall forward drop: " level info
     ct status dnat drop
   }
