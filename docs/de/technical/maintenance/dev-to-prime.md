@@ -68,7 +68,7 @@ Statt sich auf Prime einzuloggen, führt der Skill `/prime-deploy` dasselbe Upda
 **Sicherheitsmodell.**
 
 - Der private Schlüssel `scs-prime` liegt nur auf deinem Arbeitsrechner und hat eine Passphrase. Auf den Dev-Host kommt er über das Agent-Forwarding der Remote-Sitzung deines Editors. Zugriff gibt es also nur, solange du verbunden bist und den Schlüssel geladen hast (`ssh-add -t 2h`). Andere User auf dem Dev-Host kommen nicht an deinen Agent-Socket; root auf dem Dev-Host schon, solange du verbunden bist. Das verhindert nur ein FIDO2-Schlüssel (`ed25519-sk`, eine Berührung pro Verbindung).
-- Auf Prime ist der Schlüssel eingeschränkt durch `from=` (nur der Dev-Host), `restrict` (kein Forwarding, kein Terminal) und `command=` (nur `/usr/local/bin/scs-prime-remote`). Der Wrapper erlaubt eine feste Liste von Unterbefehlen und prüft jedes Argument; es gibt keine Shell, kein `sudo`, keinen freien `docker`-Aufruf.
+- Auf Prime ist der Schlüssel eingeschränkt durch `from=` (nur die Tunnel-Adresse des Dev-Hosts, siehe [Zugang per WireGuard](#zugang-per-wireguard)), `restrict` (kein Forwarding, kein Terminal) und `command=` (nur `/usr/local/bin/scs-prime-remote`). Der Wrapper erlaubt eine feste Liste von Unterbefehlen und prüft jedes Argument; es gibt keine Shell, kein `sudo`, keinen freien `docker`-Aufruf.
 - Der Wrapper ist eine root-eigene Kopie. Ein `git pull` auf Prime ändert nicht, was der Schlüssel darf; dafür musst du ihn neu installieren.
 - Jeder Aufruf landet im Syslog mit dem Tag `scs-prime-remote` (`journalctl -t scs-prime-remote`).
 
@@ -79,7 +79,7 @@ Statt sich auf Prime einzuloggen, führt der Skill `/prime-deploy` dasselbe Upda
 
     ```
     Host prime
-      HostName <Prime-IP>
+      HostName <Tunnel-Adresse von Prime>
       User <Deploy-User auf Prime>
       IdentityFile ~/.ssh/scs-prime.pub
       IdentitiesOnly yes
@@ -101,16 +101,137 @@ Statt sich auf Prime einzuloggen, führt der Skill `/prime-deploy` dasselbe Upda
     In `~/.ssh/authorized_keys`:
 
     ```
-    from="<Dev-Host-IP>",restrict,command="/usr/local/bin/scs-prime-remote" ssh-ed25519 AAAA… scs-prime-remote
+    from="<Tunnel-Adresse des Dev-Hosts>",restrict,command="/usr/local/bin/scs-prime-remote" ssh-ed25519 AAAA… scs-prime-remote
     ```
 
-4. Prime: deinen normalen Schlüssel, den der Agent ebenfalls auf den Dev-Host weiterreicht, von dort aus sperren: `from="!<Dev-Host-IP>,*"` vor seine Zeile in `authorized_keys` setzen.
+4. Prime: deinen normalen Schlüssel, den der Agent ebenfalls auf den Dev-Host weiterreicht, auf die Tunnel-Adresse deines Arbeitsrechners beschränken: `from="<Tunnel-Adresse des Arbeitsrechners>"` vor seine Zeile in `authorized_keys`. Ist der Dev-Host eine VM hinter dem NAT des Arbeitsrechners, teilen sich beide eine Adresse; dann hält das den Schlüssel nicht mehr vom Dev-Host fern.
 
 **Jede Sitzung.** Auf dem Arbeitsrechner `ssh-add -t 2h ~/.ssh/scs-prime`, dann auf Dev `/prime-deploy`. `ssh prime help` listet die Befehle. `apply` läuft auf Prime losgelöst weiter, auch wenn die Verbindung abbricht; `ssh prime apply-log --follow` hängt sich wieder an.
 
-**Demo-Versionen.** Eine auf Dev gebaute Demo-Version kommt als ein Archiv nach Prime. Auf Dev schreibt `docker exec -u www-data manager--drupal--app drush soda_scs_manager:demo-export <Version>` die Datei `demo-v<Version>.tar.gz` und ihre `.sha256`-Datei nach `/srv/backups/scs-manager/snapshots/_demo-templates/_exports/`. Beide kopierst du vom Arbeitsrechner aus mit deinem normalen Schlüssel (vom Dev-Host aus ist er gesperrt) nach `/srv/backups/scs-manager/snapshots/_demo-templates/_incoming/` auf Prime, z. B. `scp -3 dev:…/_exports/demo-v<Version>.tar.gz{,.sha256} prime-admin:…/_incoming/`; der Deploy-User braucht dort einmalig Schreibrecht (`sudo install -d -o <Deploy-User> -g www-data -m 2775 …/_incoming`). Danach `ssh prime demo-import demo-v<Version>.tar.gz [--activate]`; der Wrapper liest nur reine `demo-v*.tar.gz`-Namen aus diesem Ordner, das Modul prüft Prüfsumme, Einträge und Version. `ssh prime demo-versions` listet die Versionen; `ssh prime demo-account` richtet das Service-Konto `scs_demo` ein, sobald `SCS_DEMO_ACCOUNT_PASSWORD` in der `.env` auf Prime steht und der Manager-Container neu erzeugt wurde.
+**Demo-Versionen.** Eine auf Dev gebaute Demo-Version kommt als ein Archiv nach Prime. Auf Dev schreibt `docker exec -u www-data manager--drupal--app drush soda_scs_manager:demo-export <Version>` die Datei `demo-v<Version>.tar.gz` und ihre `.sha256`-Datei nach `/srv/backups/scs-manager/snapshots/_demo-templates/_exports/`. Beide kopierst du vom Arbeitsrechner aus mit deinem normalen Schlüssel (durch den Tunnel) nach `/srv/backups/scs-manager/snapshots/_demo-templates/_incoming/` auf Prime, z. B. `scp -3 dev:…/_exports/demo-v<Version>.tar.gz{,.sha256} prime-admin:…/_incoming/`; der Deploy-User braucht dort einmalig Schreibrecht (`sudo install -d -o <Deploy-User> -g www-data -m 2775 …/_incoming`). Danach `ssh prime demo-import demo-v<Version>.tar.gz [--activate]`; der Wrapper liest nur reine `demo-v*.tar.gz`-Namen aus diesem Ordner, das Modul prüft Prüfsumme, Einträge und Version. `ssh prime demo-versions` listet die Versionen; `ssh prime demo-account` richtet das Service-Konto `scs_demo` ein, sobald `SCS_DEMO_ACCOUNT_PASSWORD` in der `.env` auf Prime steht und der Manager-Container neu erzeugt wurde.
 
 **Grenzen.** Git auf Prime hat über diesen Schlüssel keinen Agent und liest öffentliche Repos daher über HTTPS; ein privates Repo braucht Zugangsdaten auf Prime. `sudo`-Schritte (systemd-Units) und alles außerhalb des Wrappers bleiben manuell auf Prime.
+
+### Zugang per WireGuard
+
+SSH auf Prime nimmt Anmeldungen nur durch einen WireGuard-Tunnel an; von außen ist Port 22 auf dem Host selbst zu und nur der UDP-Port des Tunnels offen. Dem Tunnel ist die öffentliche Adresse des Clients egal, also funktionieren auch ein Dev-Host oder Arbeitsrechner hinter einem Heimanschluss mit täglich wechselnder Adresse.
+
+| Teil | Wo | Warum |
+|---|---|---|
+| Hub `wg0`, `10.14.14.1/24`, UDP 51820 | Prime, Host-Dienst `wg-quick@wg0` | startet beim Booten und läuft weiter, wenn der Docker-Daemon ausfällt; kein Forwarding, kein NAT |
+| Client `wg-prime`, z. B. `10.14.14.2/32` | Arbeitsrechner, `wg-quick@wg-prime` | Split-Tunnel: nur `10.14.14.0/24` geht hindurch |
+| Dev-VM | hinter dem NAT des Arbeitsrechners | braucht keinen eigenen Tunnel, sie kommt mit der Adresse des Arbeitsrechners an; ein Dev-Host anderswo bekommt einen eigenen Peer |
+| sshd | Prime, alle Adressen, `AllowUsers <User>@10.14.14.0/24` | an die Tunnel-Adresse gebunden, würde sshd nicht starten, wenn `wg0` beim Booten fehlt; `AllowUsers` lehnt jede Anmeldung von außerhalb des Tunnels ab, ohne die Firewall-Regeln von Docker anzufassen |
+| SSH-Sperre | Prime, nftables-Tabelle `ssh_wireguard_only`, Unit `ssh-wireguard-only.service` | verwirft TCP 22 außer auf `wg0` und `lo`; die eigene Tabelle berührt sonst nichts, Docker-Regeln und Container-Verkehr bleiben unverändert; lädt beim Booten vor dem Netz, unabhängig von Docker |
+| `authorized_keys` | Prime | jeder Schlüssel trägt `from=` mit einer Tunnel-Adresse |
+| Noteingang | Konsole und Rescue-System des Hosters | außerhalb des Netzes: Login mit lokalem Passwort an der Konsole (bei einem dedizierten Server eine KVM-Konsole auf Anfrage), unabhängig von sshd und Netz; das Rescue-System bootet nach einem Reset über die Weboberfläche des Hosters. Kein SSH-Weg führt am Tunnel vorbei. |
+
+Nimm ein Subnetz, das kein anderer Tunnel auf deinen Rechnern nutzt; `10.14.14.0/24` ist der Standard der Beispiele und des Prüfskripts. Die Beispiele liegen in `00_custom_configs/wireguard/` und halten die privaten Schlüssel in eigenen Dateien.
+
+Eine Host-Firewall (ufw) braucht es dafür nicht. Auf einem Docker-Host würde `ufw enable` auch Container aussperren, die den Host über `host-gateway` erreichen (Manager und Nextcloud erreichen so Keycloak), und Ports, die Docker veröffentlicht, gehen ohnehin an ufw vorbei.
+
+Jeder Account, der sich per SSH anmeldet, muss in `AllowUsers` stehen und Prime durch den Tunnel erreichen: jeder Benutzer bekommt einen eigenen Peer (siehe „Weiterer Benutzer“ unten). SSH von Prime auf sich selbst (`localhost`) wird ebenfalls abgelehnt.
+
+**Rücksetzer.** Jeder Schritt, der dich aussperren kann, beginnt mit einem `at`-Job, der nach 10 Minuten den alten Stand wiederherstellt. Lass eine zweite Sitzung offen, teste in einer neuen und lösche den Job danach (`atq`, `atrm <Nummer>`).
+
+**Einrichtung, einmalig.**
+
+1. Prime: zuerst der Noteingang. Dein Admin-User braucht ein lokales Passwort (`sudo passwd -S <Admin-User>` zeigt `P`, sonst `sudo passwd <Admin-User>`). Melde dich einmal über die Konsole des Hosters an und finde heraus, wie du sein Rescue-System bootest.
+2. Prime: der Hub. Vorher prüfen, dass kein Docker-Netz und keine andere Route das Subnetz belegt (`ip route | grep '^10\.14\.'` gibt nichts aus), und dass das inotify-Limit Luft hat: Auf einem Host mit vielen Containern erreicht root den Standard von 128 Instanzen, und `systemctl enable` scheitert dann mit `Failed to allocate directory watch: Too many open files`.
+
+    ```bash
+    echo 'fs.inotify.max_user_instances = 1024' | sudo tee /etc/sysctl.d/60-inotify.conf
+    sudo sysctl --system
+    sudo apt install wireguard at
+    sudo systemctl enable --now atd
+    sudo sh -c 'umask 077; [ -e /etc/wireguard/wg0.key ] || wg genkey > /etc/wireguard/wg0.key; wg pubkey < /etc/wireguard/wg0.key > /etc/wireguard/wg0.pub'
+    sudo install -m 600 /var/deploy/soda_scs_manager_deployment/00_custom_configs/wireguard/prime-wg0.conf.example /etc/wireguard/wg0.conf
+    sudoedit /etc/wireguard/wg0.conf    # öffentlicher Schlüssel des Arbeitsrechners aus Schritt 3
+    sudo systemctl enable --now wg-quick@wg0
+    ```
+
+3. Arbeitsrechner: der Client, aus `00_custom_configs/wireguard/client-wg-prime.conf.example`.
+
+    ```bash
+    sudo sh -c 'umask 077; [ -e /etc/wireguard/wg-prime.key ] || wg genkey > /etc/wireguard/wg-prime.key; wg pubkey < /etc/wireguard/wg-prime.key'
+    sudo install -m 600 client-wg-prime.conf.example /etc/wireguard/wg-prime.conf
+    sudoedit /etc/wireguard/wg-prime.conf    # öffentlicher Schlüssel und öffentliche Adresse von Prime
+    sudo systemctl enable --now wg-quick@wg-prime
+    ping -c3 10.14.14.1
+    ssh <Admin-User>@10.14.14.1 true
+    ```
+
+    Klappt das, in `~/.ssh/config` `prime` (Dev-Host) und deinen Admin-Alias (Arbeitsrechner) auf `HostName 10.14.14.1` stellen.
+
+4. Prime: `from=` an jedem Schlüssel in `~/.ssh/authorized_keys` des Admin- und des Deploy-Users, mit Rücksetzer:
+
+    ```bash
+    cp ~/.ssh/authorized_keys ~/.ssh/authorized_keys.pre-vpn
+    echo "cp ~/.ssh/authorized_keys.pre-vpn ~/.ssh/authorized_keys" | at now + 10 min
+    ```
+
+    ```
+    from="10.14.14.2" ssh-ed25519 AAAA… admin
+    from="10.14.14.2",restrict,command="/usr/local/bin/scs-prime-remote" ssh-ed25519 AAAA… scs-prime-remote
+    ```
+
+    In einer neuen Sitzung testen (`ssh <Admin-Alias> true`; auf dem Dev-Host `ssh prime help`), dann den Job löschen.
+
+5. Prime: Anmeldungen nur aus dem Tunnel, mit Rücksetzer. Erst, wenn jeder Account, der sich per SSH anmeldet, seinen eigenen Peer hat und durch den Tunnel hineinkommt (siehe „Weiterer Benutzer“ unten); alle anderen sind ab hier ausgesperrt. Trag jeden dieser Accounts ein:
+
+    ```bash
+    echo 'AllowUsers <Admin-User>@10.14.14.0/24 <Deploy-User>@10.14.14.0/24' | sudo tee /etc/ssh/sshd_config.d/10-wireguard-only.conf
+    sudo sshd -t
+    echo 'rm -f /etc/ssh/sshd_config.d/10-wireguard-only.conf; systemctl try-reload-or-restart ssh' | sudo at now + 10 min
+    sudo systemctl try-reload-or-restart ssh
+    ```
+
+    In einer neuen Sitzung durch den Tunnel testen (`ssh <Admin-Alias> true`; auf dem Dev-Host `ssh prime help`) und von außen: `ssh <Admin-User>@<öffentliche Adresse von Prime> true` muss mit `Permission denied` enden. Dann den Job löschen.
+
+    Danach Port 22 von außen schließen, mit der SSH-Sperre aus `00_custom_configs/wireguard/` und Rücksetzer:
+
+    ```bash
+    cd /var/deploy/soda_scs_manager_deployment/00_custom_configs/wireguard
+    sudo install -d /etc/nftables.d
+    sudo install -m 644 ssh-wireguard-only.nft /etc/nftables.d/
+    sudo install -m 644 ssh-wireguard-only.service /etc/systemd/system/
+    sudo nft -c -f /etc/nftables.d/ssh-wireguard-only.nft    # Syntaxprüfung, ändert nichts
+    echo 'systemctl disable --now ssh-wireguard-only' | sudo at now + 10 min
+    sudo systemctl daemon-reload
+    sudo systemctl enable --now ssh-wireguard-only
+    ```
+
+    Offene Sitzungen durch den Tunnel laufen weiter. In einer neuen Sitzung durch den Tunnel testen und von außen: `ssh -o ConnectTimeout=5 <Admin-User>@<öffentliche Adresse von Prime>` muss in den Timeout laufen. Dann den Job löschen.
+
+6. Prime: `sudo bash 01_scripts/global/prime-access-check.bash` prüft sshd und sein `AllowUsers`, die SSH-Sperre, die WireGuard-Unit und ihre Unabhängigkeit von Docker, `from=` an jedem Schlüssel und das lokale Passwort; bei einem Fehler Exit-Code 1. `--user <Deploy-User>` prüft die Schlüssel dieses Users.
+7. Neustart-Test, im Wartungsfenster (der Stack steht kurz): `sudo reboot`, danach `ssh <Admin-Alias>` durch den Tunnel und noch einmal das Prüfskript. Den Docker-Daemon zum Testen nicht anhalten: Das Prüfskript belegt, dass `wg-quick@wg0` nicht von ihm abhängt.
+
+**Weiterer Benutzer.** Jede Person bekommt eine eigene Tunnel-Adresse, die nächste freie ab `10.14.14.3`, und ein eigenes Schlüsselpaar; Schlüssel werden nie geteilt.
+
+1. Der Benutzer, auf seinem Rechner: ein Schlüsselpaar wie in Schritt 3 (die WireGuard-App unter Windows und macOS erzeugt es selbst), dann die Client-Konfiguration aus `client-wg-prime.conf.example` mit eigener `Address = 10.14.14.<n>/32`. Er schickt dir nur den öffentlichen Schlüssel.
+2. Prime: der Peer, im laufenden Betrieb und in der Konfiguration, ohne den Tunnel neu zu starten:
+
+    ```bash
+    sudo wg set wg0 peer <öffentlicher Schlüssel des Benutzers> allowed-ips 10.14.14.<n>/32
+    sudoedit /etc/wireguard/wg0.conf    # dasselbe als [Peer]-Block, mit einem Kommentar, wem er gehört
+    ```
+
+3. Prime: sein Account in `AllowUsers` (`<User>@10.14.14.0/24` ans Ende der Zeile in `/etc/ssh/sshd_config.d/10-wireguard-only.conf`), `sudo sshd -t`, `sudo systemctl try-reload-or-restart ssh`, und `from="10.14.14.<n>"` vor seine Schlüssel in `authorized_keys`.
+4. Test: Der Benutzer ruft `ping 10.14.14.1` und `ssh <User>@10.14.14.1` auf; `sudo wg show` auf Prime zeigt seinen Handshake.
+
+Benutzer entfernen: `sudo wg set wg0 peer <öffentlicher Schlüssel> remove`, den `[Peer]`-Block in `wg0.conf` und den `AllowUsers`-Eintrag.
+
+**Wenn etwas ausfällt.**
+
+| Lage | Weg hinein |
+|---|---|
+| Docker-Daemon ausgefallen | Tunnel und sshd hängen nicht daran: `ssh <Admin-Alias>`, dann `sudo journalctl -u docker -b` |
+| Tunnel tot (Unit, Schlüssel, Port) | Konsole des Hosters: `sudo systemctl status wg-quick@wg0`, `sudo wg show`, `sudo journalctl -u wg-quick@wg0 -b` |
+| `AllowUsers` sperrt dich aus | Konsole des Hosters: `sudo rm /etc/ssh/sshd_config.d/10-wireguard-only.conf`, `sudo systemctl try-reload-or-restart ssh` |
+| SSH-Sperre sperrt dich aus | Konsole des Hosters: `sudo systemctl disable --now ssh-wireguard-only` |
+| sshd startet nicht | Konsole des Hosters: `sudo sshd -t`, `sudo journalctl -u ssh -b` |
+| Kein Konsolen-Login (Passwort vergessen) | Rescue-System des Hosters: Platte einhängen, `/etc/shadow`, `authorized_keys`, die sshd-Konfiguration reparieren oder die Unit der SSH-Sperre entfernen |
+| Deine öffentliche Adresse hat sich geändert | nichts zu tun: Der Client wählt sich ein, `from=` prüft die Tunnel-Adresse |
 
 ## Weg A: Deployment und Submodule
 

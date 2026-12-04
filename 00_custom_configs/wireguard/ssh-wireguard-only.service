@@ -1,0 +1,20 @@
+# Loads the SSH guard (ssh-wireguard-only.nft) at boot, before the network.
+# Install: docs/en/technical/maintenance/dev-to-prime.md, "Access through WireGuard".
+# Independent of Docker and of nftables.service (whose stop flushes all rules).
+
+[Unit]
+Description=Allow SSH only through WireGuard (nftables table ssh_wireguard_only)
+DefaultDependencies=no
+Wants=network-pre.target
+Before=network-pre.target shutdown.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/nftables.d/ssh-wireguard-only.nft
+ExecReload=/usr/sbin/nft -f /etc/nftables.d/ssh-wireguard-only.nft
+ExecStop=/usr/sbin/nft delete table inet ssh_wireguard_only
+
+[Install]
+WantedBy=sysinit.target

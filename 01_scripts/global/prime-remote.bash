@@ -9,7 +9,9 @@
 # checkout, so a `git pull` alone does not widen what the key may do.
 #
 # ~/.ssh/authorized_keys of the deploy user on Prime (one line):
-#   from="<dev host IP>",restrict,command="/usr/local/bin/scs-prime-remote" ssh-ed25519 AAAA… scs-prime-remote
+#   from="<dev host tunnel address>",restrict,command="/usr/local/bin/scs-prime-remote" ssh-ed25519 AAAA… scs-prime-remote
+# SSH reaches Prime only through WireGuard; see "Access through WireGuard" in
+# the docs below.
 #
 # sshd runs this script for every connection with that key and puts what the
 # client asked for into SSH_ORIGINAL_COMMAND. Only the subcommands below are

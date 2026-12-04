@@ -1,0 +1,20 @@
+# WireGuard hub on Prime. Copy to /etc/wireguard/wg0.conf (root, mode 600),
+# then: sudo systemctl enable --now wg-quick@wg0
+# Docs: docs/en/technical/maintenance/dev-to-prime.md, "Access through WireGuard".
+#
+# A host service, not a container: it comes up at boot and keeps working when
+# the Docker daemon does not. No forwarding and no NAT: peers reach Prime
+# itself, nothing behind it.
+
+[Interface]
+Address = 10.14.14.1/24
+ListenPort = 51820
+# The private key lives in its own file (umask 077; wg genkey > wg0.key),
+# never in this config.
+PostUp = wg set %i private-key /etc/wireguard/wg0.key
+
+# One [Peer] block per client, AllowedIPs = its own address as /32.
+[Peer]
+# workstation (a dev VM behind its NAT shares this address)
+PublicKey = <public key of the workstation>
+AllowedIPs = 10.14.14.2/32

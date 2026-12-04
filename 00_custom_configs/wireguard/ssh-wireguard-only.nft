@@ -1,0 +1,20 @@
+#!/usr/sbin/nft -f
+# SSH on Prime only through WireGuard. Install to /etc/nftables.d/, loaded by
+# ssh-wireguard-only.service. Docs: docs/en/technical/maintenance/dev-to-prime.md,
+# "Access through WireGuard".
+#
+# Its own table: it touches only TCP 22 on the input hook, never Docker's rules
+# or the traffic of containers. No "flush ruleset" (that would remove Docker's
+# rules); only this table is replaced on reload.
+
+table inet ssh_wireguard_only
+delete table inet ssh_wireguard_only
+
+table inet ssh_wireguard_only {
+  chain input {
+    type filter hook input priority filter - 10; policy accept;
+    # iifname matches by name, so the rule loads before wg0 exists at boot.
+    tcp dport 22 iifname { "lo", "wg0" } accept
+    tcp dport 22 drop
+  }
+}

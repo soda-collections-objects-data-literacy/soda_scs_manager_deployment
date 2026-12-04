@@ -1,0 +1,20 @@
+# WireGuard client for Prime, on the workstation. Copy to
+# /etc/wireguard/wg-prime.conf (root, mode 600), then:
+#   sudo systemctl enable --now wg-quick@wg-prime
+# Docs: docs/en/technical/maintenance/dev-to-prime.md, "Access through WireGuard".
+#
+# Split tunnel: only the tunnel subnet goes through it, no default route, no
+# DNS. Pick a subnet that no other tunnel on this machine uses.
+
+[Interface]
+Address = 10.14.14.2/32
+# The private key lives in its own file (umask 077; wg genkey > wg-prime.key),
+# never in this config.
+PostUp = wg set %i private-key /etc/wireguard/wg-prime.key
+
+[Peer]
+PublicKey = <public key of Prime, /etc/wireguard/wg0.pub there>
+Endpoint = <Prime public address>:51820
+AllowedIPs = 10.14.14.0/24
+# Keeps the NAT mapping of a home router open.
+PersistentKeepalive = 25
