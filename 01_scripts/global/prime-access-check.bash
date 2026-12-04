@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Read-only check of SSH access to Prime through WireGuard.
+# Read-only check of SSH access to Prime through WireGuard and of the host firewall.
 #
 #   sudo bash 01_scripts/global/prime-access-check.bash [--subnet CIDR] [--iface NAME] [--port N] [--user NAME]
 #
@@ -205,23 +205,28 @@ else
   skip "wg show (needs root)"
 fi
 
+# Unit that loads an nftables table at boot: enabled, and not tied to Docker.
+check_boot_unit() {
+  local unit="$1" when_off="$2" state deps
+  state="$(systemctl is-enabled "$unit" 2>/dev/null)"
+  if [ "$state" = "enabled" ]; then
+    ok "$unit is enabled (loads at boot)"
+  else
+    fail "$unit is not enabled (${state:-unknown}): $when_off"
+  fi
+  if [ "$(systemctl show "$unit" -p LoadState --value 2>/dev/null)" != "loaded" ]; then
+    skip "Docker dependency of $unit (unit not installed)"
+  elif deps="$(systemctl show "$unit" -p Requires -p Requisite -p BindsTo -p PartOf -p After -p Wants 2>/dev/null)" && grep -qi docker <<<"$deps"; then
+    fail "$unit depends on Docker: $(grep -i docker <<<"$deps" | tr '\n' ' ')"
+  else
+    ok "$unit does not depend on Docker"
+  fi
+}
+
 # --- SSH guard -----------------------------------------------------------------
 
 section "SSH guard (port 22 only on $IFACE)"
-GUARD_UNIT="ssh-wireguard-only.service"
-state="$(systemctl is-enabled "$GUARD_UNIT" 2>/dev/null)"
-if [ "$state" = "enabled" ]; then
-  ok "$GUARD_UNIT is enabled (loads at boot)"
-else
-  fail "$GUARD_UNIT is not enabled (${state:-unknown}): port 22 is open from outside"
-fi
-if [ "$(systemctl show "$GUARD_UNIT" -p LoadState --value 2>/dev/null)" != "loaded" ]; then
-  skip "Docker dependency of $GUARD_UNIT (unit not installed)"
-elif deps="$(systemctl show "$GUARD_UNIT" -p Requires -p Requisite -p BindsTo -p PartOf -p After -p Wants 2>/dev/null)" && grep -qi docker <<<"$deps"; then
-  fail "$GUARD_UNIT depends on Docker: $(grep -i docker <<<"$deps" | tr '\n' ' ')"
-else
-  ok "$GUARD_UNIT does not depend on Docker"
-fi
+check_boot_unit ssh-wireguard-only.service "port 22 is open from outside"
 if [ "$IS_ROOT" -eq 0 ]; then
   skip "nftables table ssh_wireguard_only (needs root: nft list table)"
 elif ! table="$(nft list table inet ssh_wireguard_only 2>/dev/null)"; then
@@ -230,6 +235,27 @@ elif grep -q "\"${IFACE}\"" <<<"$table" && grep -Eq 'tcp dport 22 drop' <<<"$tab
   ok "port 22 is dropped except on $IFACE and lo"
 else
   fail "table ssh_wireguard_only does not allow 22 on $IFACE and drop the rest"
+fi
+
+# --- Host firewall -------------------------------------------------------------
+
+section "Host firewall (table host_firewall)"
+check_boot_unit host-firewall.service "the host has no firewall"
+if [ "$IS_ROOT" -eq 0 ]; then
+  skip "nftables table host_firewall (needs root: nft list table)"
+elif ! table="$(nft list table inet host_firewall 2>/dev/null)"; then
+  fail "nftables table inet host_firewall is not loaded"
+else
+  if grep -q 'hook input .*policy drop' <<<"$table"; then
+    ok "input: default drop"
+  else
+    fail "input chain of host_firewall does not drop by default"
+  fi
+  if grep -q 'ct status dnat drop' <<<"$table"; then
+    ok "forward: published container ports from outside only on $(grep -A3 'set public_tcp' <<<"$table" | sed -n 's/.*elements = { \(.*\) }/\1/p')"
+  else
+    fail "forward chain of host_firewall does not drop other published ports"
+  fi
 fi
 
 # --- authorized_keys -----------------------------------------------------------

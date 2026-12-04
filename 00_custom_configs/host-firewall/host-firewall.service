@@ -1,0 +1,20 @@
+# Loads the host firewall (host-firewall.nft) at boot, before the network and Docker.
+# Install: docs/en/technical/maintenance/dev-to-prime.md, "Host firewall".
+# Independent of Docker and of nftables.service (whose stop flushes all rules).
+
+[Unit]
+Description=Host firewall (nftables table host_firewall)
+DefaultDependencies=no
+Wants=network-pre.target
+Before=network-pre.target docker.service shutdown.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/nftables.d/host-firewall.nft
+ExecReload=/usr/sbin/nft -f /etc/nftables.d/host-firewall.nft
+ExecStop=/usr/sbin/nft delete table inet host_firewall
+
+[Install]
+WantedBy=sysinit.target

@@ -32,6 +32,8 @@ sudo systemctl enable --now scs-nextcloud-mounts.service scs-nextcloud-mount-rec
 
 The reconcile timer is needed because the rclone sidecar loses all mounts when it restarts, and only the SCS Manager can re-create them. Drupal's `automated_cron` runs only every few hours (and only after a page request), so without the timer, Drives and project folders stay missing that long. Until the Manager is installed, the timer's runs fail harmlessly. The demo queue timer picks up demo jobs when the background run the web UI starts did not start or stopped early. The WissKI update queue timer does the same for WissKI updates, which the web UI queues instead of running them inside the request. Each timer reports a heartbeat to the SCS Manager after its run (`drush scs:heartbeat`), so `drush scs:check` and the status report show a timer that is missing or stopped. Re-copy the files and run `daemon-reload` when the unit files change. See [Nextcloud mount sidecar](../service-infrastructure/nextcloud-mount-sidecar.md).
 
+The host firewall (dev and Prime) is installed once per host as well: see [Host firewall](../maintenance/dev-to-prime.md#host-firewall).
+
 ## What `start.sh` does
 
 ### Step 0: Check prerequisites

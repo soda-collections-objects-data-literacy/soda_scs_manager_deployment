@@ -1,0 +1,54 @@
+# Host firewall for dev and Prime (soda_scs_manager_deployment#39).
+# Own table: Docker's tables and the SSH guard (ssh_wireguard_only) stay
+# untouched, and a Docker restart does not remove these rules. Never
+# "flush ruleset" here. A drop in any table is final; an accept only ends
+# this table's chain.
+# Install: docs/en/technical/maintenance/dev-to-prime.md, "Host firewall".
+
+table inet host_firewall
+delete table inet host_firewall
+
+table inet host_firewall {
+  # Ports open to everyone. Traefik serves every site on these.
+  set public_tcp {
+    type inet_service
+    elements = { 80, 443 }
+  }
+
+  chain input {
+    type filter hook input priority filter - 5; policy drop;
+
+    iifname "lo" accept
+    ct state established,related accept
+    ct state invalid drop
+
+    # Tunnel and the containers (host-gateway, e.g. Keycloak) reach the host.
+    iifname "wg0" accept
+    iifname "docker0" accept
+    iifname "br-*" accept
+
+    meta l4proto { icmp, ipv6-icmp } accept
+
+    # sshd; on Prime the SSH guard drops it on every interface except wg0.
+    tcp dport 22 accept
+    tcp dport @public_tcp accept
+    udp dport 51820 accept comment "WireGuard"
+
+    # DHCP and DHCPv6 replies (dev VM).
+    udp sport 67 udp dport 68 accept
+    ip6 saddr fe80::/10 udp sport 547 udp dport 546 accept
+  }
+
+  chain forward {
+    type filter hook forward priority filter - 5; policy accept;
+
+    # Containers, the tunnel and the host itself may reach published ports.
+    iifname { "docker0", "wg0", "lo" } return
+    iifname "br-*" return
+
+    # From outside, Docker forwards only published ports on 80 and 443;
+    # the original port counts, not the container port after DNAT.
+    ct status dnat meta l4proto tcp ct original proto-dst @public_tcp return
+    ct status dnat drop
+  }
+}

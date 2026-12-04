@@ -203,7 +203,7 @@ Jeder Account, der sich per SSH anmeldet, muss in `AllowUsers` stehen und Prime 
 
     Offene Sitzungen durch den Tunnel laufen weiter. In einer neuen Sitzung durch den Tunnel testen und von außen: `ssh -o ConnectTimeout=5 <Admin-User>@<öffentliche Adresse von Prime>` muss in den Timeout laufen. Dann den Job löschen.
 
-6. Prime: `sudo bash 01_scripts/global/prime-access-check.bash` prüft sshd, sein `AllowUsers` und die einzige Schlüsseldatei, die SSH-Sperre, die WireGuard-Unit und ihre Unabhängigkeit von Docker, `from=` an jedem Schlüssel und das lokale Passwort; bei einem Fehler Exit-Code 1. `--user <Deploy-User>` prüft die Schlüssel dieses Users.
+6. Prime: `sudo bash 01_scripts/global/prime-access-check.bash` prüft sshd, sein `AllowUsers` und die einzige Schlüsseldatei, die SSH-Sperre, die Host-Firewall, die WireGuard-Unit und ihre Unabhängigkeit von Docker, `from=` an jedem Schlüssel und das lokale Passwort; bei einem Fehler Exit-Code 1. `--user <Deploy-User>` prüft die Schlüssel dieses Users.
 7. Neustart-Test, im Wartungsfenster (der Stack steht kurz): `sudo reboot`, danach `ssh <Admin-Alias>` durch den Tunnel und noch einmal das Prüfskript. Den Docker-Daemon zum Testen nicht anhalten: Das Prüfskript belegt, dass `wg-quick@wg0` nicht von ihm abhängt.
 
 **Weiterer Benutzer.** Jede Person und jedes Gerät bekommt einen eigenen Peer: eigene Tunnel-Adresse und eigenes Schlüsselpaar, nie geteilt. `scs-wg-peer` auf Prime erledigt den WireGuard-Teil; einmal installieren, root-eigen wie den Wrapper:
@@ -229,9 +229,36 @@ Gerät entfernen: `sudo scs-wg-peer remove <Name>` (im laufenden Betrieb, aus `w
 | Tunnel tot (Unit, Schlüssel, Port) | Konsole des Hosters: `sudo systemctl status wg-quick@wg0`, `sudo wg show`, `sudo journalctl -u wg-quick@wg0 -b` |
 | `AllowUsers` sperrt dich aus | Konsole des Hosters: `sudo rm /etc/ssh/sshd_config.d/10-wireguard-only.conf`, `sudo systemctl try-reload-or-restart ssh` |
 | SSH-Sperre sperrt dich aus | Konsole des Hosters: `sudo systemctl disable --now ssh-wireguard-only` |
+| Host-Firewall sperrt dich aus | Konsole des Hosters: `sudo systemctl disable --now host-firewall` |
 | sshd startet nicht | Konsole des Hosters: `sudo sshd -t`, `sudo journalctl -u ssh -b` |
 | Kein Konsolen-Login (Passwort vergessen) | Rescue-System des Hosters: Platte einhängen, `/etc/shadow`, `authorized_keys`, die sshd-Konfiguration reparieren oder die Unit der SSH-Sperre entfernen |
 | Deine öffentliche Adresse hat sich geändert | nichts zu tun: Der Client wählt sich ein, `from=` prüft die Tunnel-Adresse |
+
+### Host-Firewall
+
+Dev und Prime haben dieselbe Host-Firewall: die nftables-Tabelle `inet host_firewall` aus `00_custom_configs/host-firewall/`, geladen von `host-firewall.service` beim Booten, vor dem Netzwerk und vor Docker. Sie ist eine eigene Tabelle wie die SSH-Sperre: Dockers Tabellen bleiben unberührt, ein Docker-Neustart behält beide, und die Firewall braucht Docker nicht. Kein `nftables.service`: Dessen `/etc/nftables.conf` beginnt mit `flush ruleset` und würde auch Dockers Regeln löschen.
+
+| Kette | Regel |
+|---|---|
+| input (Standard: verwerfen) | erlaubt: `lo`, bestehende Verbindungen, `wg0`, die Docker-Bridges (`docker0`, `br-*`: Container erreichen Keycloak über `host-gateway`), ICMP und ICMPv6, TCP 22 (auf Prime verwirft die SSH-Sperre es danach außerhalb von `wg0`), TCP 80/443, UDP 51820, DHCP-Antworten |
+| forward | eine Verbindung von außen, die Docker an einen veröffentlichten Port weiterleitet, kommt nur durch, wenn ihr ursprünglicher Port 80 oder 443 ist (Set `public_tcp`); jeder andere veröffentlichte Port (etwa `0.0.0.0:8080` in einer Compose-Datei) ist von außen nicht erreichbar. Container, Tunnel und der Host selbst erreichen weiter jeden Port |
+
+Ein neuer Host-Dienst, der von außen erreichbar sein muss, braucht zuerst eine Regel in `host-firewall.nft`.
+
+Einspielen, mit Rollback (Prime: durch den Tunnel, Sitzung offen lassen; dev hat kein `at`, dort stattdessen `sudo systemd-run --on-active=10min --unit=host-firewall-rollback /usr/bin/systemctl disable --now host-firewall`):
+
+```bash
+cd /var/deploy/soda_scs_manager_deployment/00_custom_configs/host-firewall
+sudo install -d /etc/nftables.d
+sudo install -m 644 host-firewall.nft /etc/nftables.d/
+sudo install -m 644 host-firewall.service /etc/systemd/system/
+sudo nft -c -f /etc/nftables.d/host-firewall.nft    # Syntaxprüfung, ändert nichts
+echo 'systemctl disable --now host-firewall' | sudo at now + 10 min
+sudo systemctl daemon-reload
+sudo systemctl enable --now host-firewall
+```
+
+Teste in einer neuen Sitzung durch den Tunnel, die Seiten im Browser mit Keycloak-Login und von außen einen veröffentlichten Port außer 80/443 (er muss in einen Timeout laufen). Danach den Job löschen (`sudo atq`, `sudo atrm <n>`). Das Prüfskript meldet die Firewall im Abschnitt „Host firewall“. Nach einer Änderung an `host-firewall.nft`: erneut kopieren und `sudo systemctl reload host-firewall`.
 
 ## Weg A: Deployment und Submodule
 
