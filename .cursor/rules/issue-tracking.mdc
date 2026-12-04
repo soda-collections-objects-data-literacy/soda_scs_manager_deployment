@@ -31,10 +31,11 @@ submodule pointer bumps. Work flow: `/issue-flow`.
 | `repos/wisski-base-image` | `soda-collections-objects-data-literacy/wisski-base-image` | public |
 | `repos/wisski-base-stack` | `soda-collections-objects-data-literacy/wisski-base-stack` | public |
 | `repos/drupal_packages` | `soda-collections-objects-data-literacy/drupal_packages` | public |
+| `scs_custom_theme` (theme clone under `scs-manager-stack/volumes/…`, shipped in `scs-manager-image`) | `soda-collections-objects-data-literacy/scs_custom_theme` | public |
 
 **Not here (Drupal.org workflow, handled separately):** `soda_scs_manager`
 (module clone under `scs-manager-stack/volumes/…`), `repos/wisski_default_data_model`,
-`repos/nextcloud_webdav_mount`, the themes. A problem there → say so and
+`repos/nextcloud_webdav_mount`, the other themes. A problem there → say so and
 stop; do not open a GitHub issue for it. Upstream forks (`protegeproject/webprotege`,
 `Smithsonian/dpo-voyager`) never get issues from here.
 
