@@ -57,6 +57,7 @@ nav = [
       { "Infrastructure inventory" = "technical/service-infrastructure/inventory.md" },
       { "Scripts catalogue" = "technical/service-infrastructure/scripts.md" },
       { "Custom configs" = "technical/service-infrastructure/custom-configs.md" },
+      { "Security" = "technical/service-infrastructure/security.md" },
       { "Architecture (C4 / Mermaid)" = "technical/service-infrastructure/architecture-overview.md" },
       { "Naming vocabulary" = "technical/service-infrastructure/naming-vocabulary.md" },
       { "Naming migration plan" = "technical/service-infrastructure/naming-migration-plan.md" },
