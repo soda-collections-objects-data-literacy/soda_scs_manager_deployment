@@ -206,20 +206,20 @@ Every account that logs in over SSH must be in `AllowUsers` and reach Prime thro
 6. Prime: `sudo bash 01_scripts/global/prime-access-check.bash` checks sshd and its `AllowUsers`, the SSH guard, the WireGuard unit and its independence from Docker, `from=` on every key and the local password; exit code 1 on a failure. `--user <deploy user>` checks that user's keys.
 7. Reboot test, in a maintenance window (the stack stops for a moment): `sudo reboot`, then `ssh <admin alias>` through the tunnel and the check script again. Do not stop the Docker daemon to test: the check script proves that `wg-quick@wg0` does not depend on it.
 
-**Another user.** Each person gets their own tunnel address, the next free one from `10.14.14.3` on, and their own key pair; keys are never shared.
+**Another user.** Each person and each device gets its own peer: its own tunnel address and key pair, never shared. `scs-wg-peer` on Prime does the WireGuard part; install it once, root-owned like the wrapper:
 
-1. The user, on their machine: a key pair as in step 3 (the WireGuard app on Windows and macOS generates it), then the client config from `client-wg-prime.conf.example` with their own `Address = 10.14.14.<n>/32`. They send you only the public key.
-2. Prime: the peer, live and in the config, without restarting the tunnel:
+```bash
+sudo install -o root -g root -m 755 \
+  /var/deploy/soda_scs_manager_deployment/01_scripts/global/wg-peer.bash /usr/local/sbin/scs-wg-peer
+sudo apt install zip qrencode    # optional: zip instead of tar.gz, a QR code for the phone apps
+```
 
-    ```bash
-    sudo wg set wg0 peer <public key of the user> allowed-ips 10.14.14.<n>/32
-    sudoedit /etc/wireguard/wg0.conf    # the same as a [Peer] block, with a comment naming the user
-    ```
+1. Prime: `sudo scs-wg-peer add <login>` (a second device: `sudo scs-wg-peer add <login>-laptop --user <login>`). It takes the next free address, adds the peer live (no tunnel restart) and to `wg0.conf` with a preshared key, adds `<login>@10.14.14.0/24` to `AllowUsers` once that drop-in exists, and writes a zip with `wg-prime.conf` (and `wg-prime.png`) to `/root/wg-peers/`.
+2. The zip holds the device's private key: hand it over in person or through an end-to-end encrypted messenger, never by plain e-mail, then delete it on Prime (`sudo rm /root/wg-peers/<file>`).
+3. Prime: `from="10.14.14.<n>"` in front of the user's keys in their `authorized_keys` (several devices: `from="10.14.14.3,10.14.14.6"`).
+4. The user imports `wg-prime.conf` (WireGuard app: "Import tunnel from file" or scan the QR code; Linux: to `/etc/wireguard/`, then `sudo systemctl enable --now wg-quick@wg-prime`) and runs `ssh <login>@10.14.14.1`. `sudo scs-wg-peer list` shows the last handshake.
 
-3. Prime: their account in `AllowUsers` (`<user>@10.14.14.0/24` at the end of the line in `/etc/ssh/sshd_config.d/10-wireguard-only.conf`), `sudo sshd -t`, `sudo systemctl try-reload-or-restart ssh`, and `from="10.14.14.<n>"` in front of their keys in `authorized_keys`.
-4. Test: the user runs `ping 10.14.14.1` and `ssh <user>@10.14.14.1`; `sudo wg show` on Prime shows their handshake.
-
-To remove a user: `sudo wg set wg0 peer <public key> remove`, the `[Peer]` block in `wg0.conf`, and the `AllowUsers` entry.
+To remove a device: `sudo scs-wg-peer remove <name>` (live, from `wg0.conf`, and from `AllowUsers` when it was the login's last device), then its address from `from=`.
 
 **When something fails.**
 
