@@ -337,6 +337,11 @@ PROJECT_WEBSITE_DB_PORT=3306
 PROJECT_WEBSITE_DB_ROOT_PASSWORD=projectpagerootpass
 PROJECT_WEBSITE_DB_USER=projectpage
 PROJECT_WEBSITE_DOMAIN=project-website.scs.test
+# Optional: a public www name that points to this host, redirected (301) to the
+# canonical site. Defaults: www.${PROJECT_WEBSITE_DOMAIN} -> https://${PROJECT_WEBSITE_DOMAIN}.
+# Prime: PROJECT_WEBSITE_WWW_DOMAIN=www.sammlungen.io, PROJECT_WEBSITE_CANONICAL_URL=https://sammlungen.io
+#PROJECT_WEBSITE_WWW_DOMAIN=
+#PROJECT_WEBSITE_CANONICAL_URL=
 PROJECT_WEBSITE_IMAGE=drupal
 PROJECT_WEBSITE_MODE=production
 # Host port of the project website Drupal. Must differ from SCS_MANAGER_PORT.
