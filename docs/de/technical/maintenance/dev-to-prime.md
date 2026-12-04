@@ -30,7 +30,7 @@ Die Wege A und B unten bleiben die Referenz dafür, was hinter den Schritten ste
 `--apply` macht dann:
 
 1. Das Deployment wird vorgespult, danach läuft `git submodule update --init --recursive` ohne `--remote`.
-2. Geänderte Override-Quellen werden nach `scs-manager-stack/` und `scs-project-website-stack/` kopiert, außer die Kopie dort hat lokale Änderungen.
+2. Eine geänderte Override-Quelle wird nach `scs-manager-stack/` kopiert, außer die Kopie dort hat lokale Änderungen (die Projekt-Website bleibt unberührt, siehe [Die Projekt-Website bleibt außen vor](#die-projekt-website-bleibt-auen-vor)).
 3. Geänderte Systemd-Units werden als root installiert, sonst gibt das Skript die `sudo`-Befehle aus.
 4. Vor dem ersten neu erzeugten Container werden alle Datenbanken nach `/srv/backups/pre-update/<Zeitstempel>/` gesichert. Wechselt die Nextcloud-Version, läuft zusätzlich `backup-nextcloud.bash`.
 5. Die betroffenen Container werden gebaut und neu erzeugt (Tabelle in [Schritt 3](#3-die-betroffenen-container-neu-erzeugen)).
@@ -276,7 +276,7 @@ Verworfene Pakete stehen im Kernel-Log (einige pro Minute): `sudo journalctl -k 
 
 ## Weg A: Deployment und Submodule
 
-Das gilt für JupyterHub, Nextcloud, Keycloak, OpenGDB, WebProtégé, Voyager, Health, die Project Website und für Compose, Overrides und Skripte im Deployment. Auch für den `scs-manager-stack`, solange sich nur dessen Compose ändert und nicht Modul, Theme oder Seiten.
+Das gilt für JupyterHub, Nextcloud, Keycloak, OpenGDB, WebProtégé, Voyager, Health und für Compose, Overrides und Skripte im Deployment. Auch für den `scs-manager-stack`, solange sich nur dessen Compose ändert und nicht Modul, Theme oder Seiten.
 
 ### 1. Auf Dev pushen, von innen nach außen
 
@@ -309,11 +309,10 @@ git pull
 git submodule update --init --recursive
 ```
 
-Compose liest die Overrides von JupyterHub, Keycloak, Nextcloud, OpenGDB, WebProtégé, Health und Voyager direkt aus `00_custom_configs/`. Für den SCS Manager und die Project Website liest es die gitignorierte Kopie im Stack. Nach einer Änderung an der Quelle die Kopie ersetzen:
+Compose liest die Overrides von JupyterHub, Keycloak, Nextcloud, OpenGDB, WebProtégé, Health und Voyager direkt aus `00_custom_configs/`. Für den SCS Manager liest es die gitignorierte Kopie im Stack. Nach einer Änderung an der Quelle die Kopie ersetzen:
 
 ```bash
 cp 00_custom_configs/scs-manager-stack/docker/docker-compose.override.yml scs-manager-stack/docker-compose.override.yml
-cp 00_custom_configs/scs-project-website-stack/docker/docker-compose.override.yml scs-project-website-stack/docker-compose.override.yml
 ```
 
 Haben sich Unit-Dateien unter `01_scripts/global/` geändert, sie neu nach `/etc/systemd/system/` kopieren und `systemctl daemon-reload` ausführen. Die Befehle stehen in [Pre-start steps](../initial-setup/pre-start-steps.md#host-preparation-once-per-host-before-startsh).
@@ -333,12 +332,15 @@ Ein `git pull` ändert einen laufenden Container nicht. `docker restart` lädt k
 | WebProtégé | `docker compose up -d --build webprotege--webprotege--app` |
 | Health | `docker compose up -d --build health--health--app` |
 | Voyager | `docker compose up -d --build voyager--voyager--app` |
-| Project Website | `docker compose up -d --build scs-project-website--drupal` |
 | OpenGDB | `docker compose up -d --build` mit dem geänderten Container (`opengdb--nginx--edge`, `opengdb--rdf4j--db`, `opengdb--authproxy--proxy`, `opengdb--outproxy--proxy`) |
 | Traefik, MariaDB, Portainer, nur neues Image-Tag | `docker compose pull <container> && docker compose up -d <container>` |
 | SCS-Manager-Compose, ohne Modul, Theme oder Seiten | `docker compose up -d manager--drupal--app` |
 
 Wechselt die Nextcloud-Version, zuerst sichern und danach die Repair-Schritte aus [Updates](updates.md#nextcloud-aktualisieren) ausführen. Ein Recreate mitten in der Migration abbrechen lässt die Instanz in Maintenance.
+
+### Die Projekt-Website bleibt außen vor
+
+Auf Prime wird die Projekt-Website (`scs-project-website-stack`) von Hand betrieben und gehört nicht zu diesem Weg: Ihre Override-Kopie auf Prime weicht absichtlich von `00_custom_configs/` ab (eigener Build, Bind-Mounts, die Datenbank `scs--database`, Port 3099 für den externen Proxy). `update-stack.bash --prime` kopiert dieses Override nicht und erzeugt keinen Website-Container neu. Änderungen an der Website direkt auf Prime vornehmen. Ihr öffentlicher `www`-Name wird von Traefik in der `docker-compose.yml` im Wurzelverzeichnis umgeleitet, nicht vom Website-Stack.
 
 ## Weg B: SCS Manager, Modul, Theme und Seiten
 

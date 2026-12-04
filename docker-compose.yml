@@ -369,6 +369,19 @@ services:
       - "traefik.http.routers.scs-manager-redirect.middlewares=redirect-to-scs-manager--drupal"
       - "traefik.http.routers.scs-manager-redirect.tls=true"
       - "traefik.http.routers.scs-manager-redirect.tls.certresolver=le"
+      ## Redirect router for the project website's public www name, which points
+      ## to this host; the canonical site is served elsewhere (on Prime an outside
+      ## proxy fetches it from port 3099). Here and not in the website stack,
+      ## which Prime runs by hand.
+      - "traefik.http.routers.scs-project-website-www.rule=Host(`${PROJECT_WEBSITE_WWW_DOMAIN:-www.${PROJECT_WEBSITE_DOMAIN}}`)"
+      - "traefik.http.routers.scs-project-website-www.entrypoints=websecure"
+      - "traefik.http.routers.scs-project-website-www.middlewares=scs-project-website-www-redirect"
+      - "traefik.http.routers.scs-project-website-www.tls=true"
+      - "traefik.http.routers.scs-project-website-www.tls.certresolver=le"
+      - "traefik.http.routers.scs-project-website-www.service=noop@internal"
+      - "traefik.http.middlewares.scs-project-website-www-redirect.redirectregex.regex=^https?://[^/]+(.*)"
+      - "traefik.http.middlewares.scs-project-website-www-redirect.redirectregex.replacement=${PROJECT_WEBSITE_CANONICAL_URL:-https://${PROJECT_WEBSITE_DOMAIN}}$${1}"
+      - "traefik.http.middlewares.scs-project-website-www-redirect.redirectregex.permanent=true"
 
     restart: unless-stopped
     volumes:

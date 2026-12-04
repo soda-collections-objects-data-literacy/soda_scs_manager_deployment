@@ -221,9 +221,10 @@ NEXTCLOUD_WAIT_SECONDS="${NEXTCLOUD_WAIT_SECONDS:-300}"
 MANAGER_CHANGELOG="/opt/drupal/web/modules/contrib/soda_scs_manager/CHANGELOG.md"
 SYSTEMD_DIR="/etc/systemd/system"
 # Gitignored copies inside the stacks that Compose reads instead of the source.
+# Not the project website's: on Prime it is run by hand and excluded from the
+# update (docs: dev-to-prime.md, "What stays on Prime").
 DERIVED_OVERRIDES=(
   "00_custom_configs/scs-manager-stack/docker/docker-compose.override.yml|scs-manager-stack/docker-compose.override.yml"
-  "00_custom_configs/scs-project-website-stack/docker/docker-compose.override.yml|scs-project-website-stack/docker-compose.override.yml"
 )
 ALLOWED_THEMES=" scs_custom_theme gin claro olivero stable9 stark starterkit_theme "
 
