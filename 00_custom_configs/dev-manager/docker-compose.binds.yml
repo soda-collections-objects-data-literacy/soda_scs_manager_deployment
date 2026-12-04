@@ -8,3 +8,23 @@ services:
     volumes:
       - ${DEV_MANAGER_MODULE_DIR:?set by dev-manager.bash}:/opt/drupal/web/modules/contrib/soda_scs_manager
       - ${DEV_MANAGER_THEME_DIR:?set by dev-manager.bash}:/opt/drupal/web/themes/custom/scs_custom_theme
+
+  # Rebuilds assets/css/styles.css whenever an SCSS file in the theme clone
+  # changes, so editing the theme needs no Docker rights. Same output as
+  # `npm run build` (no source map), so the CSS can be committed as it is.
+  # Runs as the clone's owner IDs; umask 002 keeps files group-writable.
+  dev-manager--theme--watch:
+    image: node:24-alpine
+    container_name: dev-manager--theme--watch
+    restart: unless-stopped
+    user: "${SCS_MANAGER_DEV_UID:-1000}:${SCS_MANAGER_DEV_GID:-1000}"
+    working_dir: /theme
+    environment:
+      HOME: /tmp
+      npm_config_cache: /tmp/.npm
+    command:
+      - sh
+      - -c
+      - umask 002 && npm ci --no-audit --no-fund && exec npx sass --watch --no-source-map --style=expanded assets/scss/styles.scss assets/css/styles.css
+    volumes:
+      - ${DEV_MANAGER_THEME_DIR:?set by dev-manager.bash}:/theme
