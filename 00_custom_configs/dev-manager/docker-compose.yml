@@ -1,0 +1,100 @@
+# dev-manager: an isolated SCS Manager for frontend development (dev hosts
+# only, never Prime). Own project, database, Redis and volumes; no service
+# credentials, so it cannot create anything in JupyterHub, WebProtégé, the
+# triplestore, MariaDB or Drive. The module fake_soda_scs_manager answers
+# those calls with canned data.
+#
+# Not part of COMPOSE_FILE. Start, stop and drush through
+# 01_scripts/dev-manager/dev-manager.bash, which passes dev-manager.env.
+# Docs: docs/en/technical/initial-setup/dev-manager.md
+
+name: dev-manager
+
+services:
+  dev-manager--drupal--app:
+    image: ghcr.io/soda-collections-objects-data-literacy/scs-manager-image-development:${SCS_MANAGER_IMAGE_VERSION:-main}
+    container_name: dev-manager--drupal--app
+    restart: unless-stopped
+    depends_on:
+      dev-manager--mariadb--db:
+        condition: service_healthy
+      dev-manager--redis--cache:
+        condition: service_healthy
+    volumes:
+      - sites:/opt/drupal/web/sites
+      - private-files:/var/scs-manager
+    environment:
+      MODE: development
+      DEV_UID: ${SCS_MANAGER_DEV_UID:-1000}
+      DEV_GID: ${SCS_MANAGER_DEV_GID:-1000}
+      DB_DRIVER: mysql
+      DB_HOST: dev-manager--mariadb--db
+      DB_PORT: 3306
+      DB_NAME: dev_manager
+      DB_USER: dev_manager
+      DB_PASSWORD: ${DEV_MANAGER_DB_PASSWORD:?run 01_scripts/dev-manager/dev-manager.bash}
+      DRUPAL_SITE_NAME: SCS dev-manager
+      DRUPAL_USER: admin
+      DRUPAL_PASSWORD: ${DEV_MANAGER_ADMIN_PASSWORD:?run 01_scripts/dev-manager/dev-manager.bash}
+      DRUPAL_TRUSTED_HOSTS: localhost|${DEV_MANAGER_DOMAIN}
+      DRUPAL_PROXY_ADDRESSES: 172.16.0.0/12|192.168.0.0/16|10.0.0.0/8
+      REDIS_HOST: dev-manager--redis--cache
+      SETTINGS_FILE: /opt/drupal/web/sites/default/settings.php
+    networks:
+      - default
+      - reverse-proxy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=reverse-proxy"
+      - "traefik.http.routers.dev-manager--drupal.rule=Host(`${DEV_MANAGER_DOMAIN}`)"
+      - "traefik.http.routers.dev-manager--drupal.entrypoints=websecure"
+      - "traefik.http.routers.dev-manager--drupal.tls=true"
+      - "traefik.http.routers.dev-manager--drupal.tls.certresolver=le"
+      - "traefik.http.services.dev-manager--drupal.loadbalancer.server.port=80"
+
+  dev-manager--mariadb--db:
+    image: mariadb:11.8
+    container_name: dev-manager--mariadb--db
+    restart: unless-stopped
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --innodb-buffer-pool-size=256M
+      - --max-allowed-packet=128M
+    environment:
+      MARIADB_DATABASE: dev_manager
+      MARIADB_USER: dev_manager
+      MARIADB_PASSWORD: ${DEV_MANAGER_DB_PASSWORD:?run 01_scripts/dev-manager/dev-manager.bash}
+      MARIADB_ROOT_PASSWORD: ${DEV_MANAGER_DB_ROOT_PASSWORD:?run 01_scripts/dev-manager/dev-manager.bash}
+    volumes:
+      - database:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  dev-manager--redis--cache:
+    image: redis:8-alpine
+    container_name: dev-manager--redis--cache
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+# Project-scoped: `dev-manager.bash down` removes them, the main stack keeps its own.
+volumes:
+  sites:
+  private-files:
+  database:
+
+networks:
+  default:
+    name: dev-manager
+  # Only for the Traefik route; declared by the main stack.
+  reverse-proxy:
+    name: reverse-proxy
+    external: true

@@ -80,6 +80,7 @@ nav = [
       { "Network creation" = "technical/initial-setup/network-creation.md" },
       { "Pre-start steps" = "technical/initial-setup/pre-start-steps.md" },
       { "Lokale Entwicklung (TLS)" = "technical/initial-setup/local-development.md" },
+      { "dev-manager (Frontend)" = "technical/initial-setup/dev-manager.md" },
     ] },
     { "Post-start" = [
       { "Übersicht" = "technical/post-start/index.md" },
