@@ -121,7 +121,7 @@ SSH auf Prime nimmt Anmeldungen nur durch einen WireGuard-Tunnel an; von außen 
 | Hub `wg0`, `10.14.14.1/24`, UDP 51820 | Prime, Host-Dienst `wg-quick@wg0` | startet beim Booten und läuft weiter, wenn der Docker-Daemon ausfällt; kein Forwarding, kein NAT |
 | Client `wg-prime`, z. B. `10.14.14.2/32` | Arbeitsrechner, `wg-quick@wg-prime` | Split-Tunnel: nur `10.14.14.0/24` geht hindurch |
 | Dev-VM | hinter dem NAT des Arbeitsrechners | braucht keinen eigenen Tunnel, sie kommt mit der Adresse des Arbeitsrechners an; ein Dev-Host anderswo bekommt einen eigenen Peer |
-| sshd | Prime, alle Adressen, `AllowUsers <User>@10.14.14.0/24` | an die Tunnel-Adresse gebunden, würde sshd nicht starten, wenn `wg0` beim Booten fehlt; `AllowUsers` lehnt jede Anmeldung von außerhalb des Tunnels ab, ohne die Firewall-Regeln von Docker anzufassen |
+| sshd | Prime, alle Adressen, `AllowUsers <User>@10.14.14.0/24` | an die Tunnel-Adresse gebunden, würde sshd nicht starten, wenn `wg0` beim Booten fehlt; `AllowUsers` lehnt jede Anmeldung von außerhalb des Tunnels ab, ohne die Firewall-Regeln von Docker anzufassen; Schlüssel nur aus `authorized_keys`, damit die Prüfung unten alle sieht (Ubuntu liest sonst auch `authorized_keys2`) |
 | SSH-Sperre | Prime, nftables-Tabelle `ssh_wireguard_only`, Unit `ssh-wireguard-only.service` | verwirft TCP 22 außer auf `wg0` und `lo`; die eigene Tabelle berührt sonst nichts, Docker-Regeln und Container-Verkehr bleiben unverändert; lädt beim Booten vor dem Netz, unabhängig von Docker |
 | `authorized_keys` | Prime | jeder Schlüssel trägt `from=` mit einer Tunnel-Adresse |
 | Noteingang | Konsole und Rescue-System des Hosters | außerhalb des Netzes: Login mit lokalem Passwort an der Konsole (bei einem dedizierten Server eine KVM-Konsole auf Anfrage), unabhängig von sshd und Netz; das Rescue-System bootet nach einem Reset über die Weboberfläche des Hosters. Kein SSH-Weg führt am Tunnel vorbei. |
@@ -180,7 +180,7 @@ Jeder Account, der sich per SSH anmeldet, muss in `AllowUsers` stehen und Prime 
 5. Prime: Anmeldungen nur aus dem Tunnel, mit Rücksetzer. Erst, wenn jeder Account, der sich per SSH anmeldet, seinen eigenen Peer hat und durch den Tunnel hineinkommt (siehe „Weiterer Benutzer“ unten); alle anderen sind ab hier ausgesperrt. Trag jeden dieser Accounts ein:
 
     ```bash
-    printf '%s\n' 'PermitRootLogin no' 'AllowUsers <Admin-User>@10.14.14.0/24 <Deploy-User>@10.14.14.0/24' | sudo tee /etc/ssh/sshd_config.d/10-wireguard-only.conf
+    printf '%s\n' 'PermitRootLogin no' 'AuthorizedKeysFile .ssh/authorized_keys' 'AllowUsers <Admin-User>@10.14.14.0/24 <Deploy-User>@10.14.14.0/24' | sudo tee /etc/ssh/sshd_config.d/10-wireguard-only.conf
     sudo sshd -t
     echo 'rm -f /etc/ssh/sshd_config.d/10-wireguard-only.conf; systemctl try-reload-or-restart ssh' | sudo at now + 10 min
     sudo systemctl try-reload-or-restart ssh
@@ -203,7 +203,7 @@ Jeder Account, der sich per SSH anmeldet, muss in `AllowUsers` stehen und Prime 
 
     Offene Sitzungen durch den Tunnel laufen weiter. In einer neuen Sitzung durch den Tunnel testen und von außen: `ssh -o ConnectTimeout=5 <Admin-User>@<öffentliche Adresse von Prime>` muss in den Timeout laufen. Dann den Job löschen.
 
-6. Prime: `sudo bash 01_scripts/global/prime-access-check.bash` prüft sshd und sein `AllowUsers`, die SSH-Sperre, die WireGuard-Unit und ihre Unabhängigkeit von Docker, `from=` an jedem Schlüssel und das lokale Passwort; bei einem Fehler Exit-Code 1. `--user <Deploy-User>` prüft die Schlüssel dieses Users.
+6. Prime: `sudo bash 01_scripts/global/prime-access-check.bash` prüft sshd, sein `AllowUsers` und die einzige Schlüsseldatei, die SSH-Sperre, die WireGuard-Unit und ihre Unabhängigkeit von Docker, `from=` an jedem Schlüssel und das lokale Passwort; bei einem Fehler Exit-Code 1. `--user <Deploy-User>` prüft die Schlüssel dieses Users.
 7. Neustart-Test, im Wartungsfenster (der Stack steht kurz): `sudo reboot`, danach `ssh <Admin-Alias>` durch den Tunnel und noch einmal das Prüfskript. Den Docker-Daemon zum Testen nicht anhalten: Das Prüfskript belegt, dass `wg-quick@wg0` nicht von ihm abhängt.
 
 **Weiterer Benutzer.** Jede Person und jedes Gerät bekommt einen eigenen Peer: eigene Tunnel-Adresse und eigenes Schlüsselpaar, nie geteilt. `scs-wg-peer` auf Prime erledigt den WireGuard-Teil; einmal installieren, root-eigen wie den Wrapper:

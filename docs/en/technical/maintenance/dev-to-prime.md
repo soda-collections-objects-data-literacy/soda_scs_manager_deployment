@@ -121,7 +121,7 @@ SSH on Prime accepts logins only through a WireGuard tunnel; from outside, port 
 | Hub `wg0`, `10.14.14.1/24`, UDP 51820 | Prime, host service `wg-quick@wg0` | comes up at boot and keeps working when the Docker daemon does not; no forwarding, no NAT |
 | Client `wg-prime`, e.g. `10.14.14.2/32` | workstation, `wg-quick@wg-prime` | split tunnel: only `10.14.14.0/24` goes through it |
 | Dev VM | behind the workstation's NAT | needs no tunnel of its own, it arrives as the workstation's address; a dev host elsewhere gets its own peer |
-| sshd | Prime, all addresses, `AllowUsers <user>@10.14.14.0/24` | bound to the tunnel address, sshd would not start when `wg0` is missing at boot; `AllowUsers` refuses every login from outside the tunnel, without touching Docker's firewall rules |
+| sshd | Prime, all addresses, `AllowUsers <user>@10.14.14.0/24` | bound to the tunnel address, sshd would not start when `wg0` is missing at boot; `AllowUsers` refuses every login from outside the tunnel, without touching Docker's firewall rules; keys only from `authorized_keys`, so the check below sees all of them (Ubuntu also reads `authorized_keys2`) |
 | SSH guard | Prime, nftables table `ssh_wireguard_only`, unit `ssh-wireguard-only.service` | drops TCP 22 except on `wg0` and `lo`; its own table touches nothing else, so Docker's rules and the containers' traffic stay as they are; loads at boot before the network, independent of Docker |
 | `authorized_keys` | Prime | every key carries `from=` with a tunnel address |
 | Emergency entrance | the hoster's console and rescue system | out of band: a local password login on the console (on a dedicated server a KVM console on request), independent of sshd and the network; the rescue system boots after a reset from the hoster's web interface. No SSH path bypasses the tunnel. |
@@ -180,7 +180,7 @@ Every account that logs in over SSH must be in `AllowUsers` and reach Prime thro
 5. Prime: logins only from the tunnel, with rollback. Only when every account that logs in over SSH has its own peer and works through the tunnel (see "Another user" below); anyone else is locked out from here on. List every such account:
 
     ```bash
-    printf '%s\n' 'PermitRootLogin no' 'AllowUsers <admin user>@10.14.14.0/24 <deploy user>@10.14.14.0/24' | sudo tee /etc/ssh/sshd_config.d/10-wireguard-only.conf
+    printf '%s\n' 'PermitRootLogin no' 'AuthorizedKeysFile .ssh/authorized_keys' 'AllowUsers <admin user>@10.14.14.0/24 <deploy user>@10.14.14.0/24' | sudo tee /etc/ssh/sshd_config.d/10-wireguard-only.conf
     sudo sshd -t
     echo 'rm -f /etc/ssh/sshd_config.d/10-wireguard-only.conf; systemctl try-reload-or-restart ssh' | sudo at now + 10 min
     sudo systemctl try-reload-or-restart ssh
@@ -203,7 +203,7 @@ Every account that logs in over SSH must be in `AllowUsers` and reach Prime thro
 
     Open sessions through the tunnel keep running. Test in a new session through the tunnel, and from outside: `ssh -o ConnectTimeout=5 <admin user>@<Prime public address>` must time out. Then delete the job.
 
-6. Prime: `sudo bash 01_scripts/global/prime-access-check.bash` checks sshd and its `AllowUsers`, the SSH guard, the WireGuard unit and its independence from Docker, `from=` on every key and the local password; exit code 1 on a failure. `--user <deploy user>` checks that user's keys.
+6. Prime: `sudo bash 01_scripts/global/prime-access-check.bash` checks sshd, its `AllowUsers` and the single key file, the SSH guard, the WireGuard unit and its independence from Docker, `from=` on every key and the local password; exit code 1 on a failure. `--user <deploy user>` checks that user's keys.
 7. Reboot test, in a maintenance window (the stack stops for a moment): `sudo reboot`, then `ssh <admin alias>` through the tunnel and the check script again. Do not stop the Docker daemon to test: the check script proves that `wg-quick@wg0` does not depend on it.
 
 **Another user.** Each person and each device gets its own peer: its own tunnel address and key pair, never shared. `scs-wg-peer` on Prime does the WireGuard part; install it once, root-owned like the wrapper:

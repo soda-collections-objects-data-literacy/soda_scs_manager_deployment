@@ -102,6 +102,12 @@ else
       no|prohibit-password|without-password) ok "sshd: permitrootlogin $root_login" ;;
       *) fail "sshd: permitrootlogin $root_login (expected no or prohibit-password)" ;;
     esac
+    key_files="$(awk '$1 == "authorizedkeysfile" { $1 = ""; sub(/^ /, ""); print }' <<<"$sshd_conf")"
+    if [ "$key_files" = ".ssh/authorized_keys" ]; then
+      ok "sshd: keys only from .ssh/authorized_keys"
+    else
+      fail "sshd: authorizedkeysfile '$key_files' (expected only .ssh/authorized_keys, the file checked below)"
+    fi
   fi
 fi
 
