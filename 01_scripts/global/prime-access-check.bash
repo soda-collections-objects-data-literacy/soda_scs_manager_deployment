@@ -251,6 +251,14 @@ else
   else
     fail "input chain of host_firewall does not drop by default"
   fi
+  # The way in: WireGuard from outside, then everything on the tunnel (sshd).
+  for rule in "udp dport $WG_PORT accept" "iifname \"$IFACE\" accept" "tcp dport 22 accept"; do
+    if grep -qF "$rule" <<<"$table"; then
+      ok "input keeps the way in: $rule"
+    else
+      fail "input lacks '$rule': the firewall would lock out SSH through the tunnel"
+    fi
+  done
   if grep -q 'ct status dnat drop' <<<"$table"; then
     ok "forward: published container ports from outside only on $(grep -A3 'set public_tcp' <<<"$table" | sed -n 's/.*elements = { \(.*\) }/\1/p')"
   else

@@ -245,20 +245,34 @@ Dev und Prime haben dieselbe Host-Firewall: die nftables-Tabelle `inet host_fire
 
 Ein neuer Host-Dienst, der von außen erreichbar sein muss, braucht zuerst eine Regel in `host-firewall.nft`.
 
-Einspielen, mit Rollback (Prime: durch den Tunnel, Sitzung offen lassen; dev hat kein `at`, dort stattdessen `sudo systemd-run --on-active=10min --unit=host-firewall-rollback /usr/bin/systemctl disable --now host-firewall`):
+Auf Prime in drei Schritten einspielen, durch den Tunnel, mit einer zweiten offenen Sitzung die ganze Zeit (dev hat kein `at`: dort nur die `systemd-run`-Zeile).
 
-```bash
-cd /var/deploy/soda_scs_manager_deployment/00_custom_configs/host-firewall
-sudo install -d /etc/nftables.d
-sudo install -m 644 host-firewall.nft /etc/nftables.d/
-sudo install -m 644 host-firewall.service /etc/systemd/system/
-sudo nft -c -f /etc/nftables.d/host-firewall.nft    # Syntaxprüfung, ändert nichts
-echo 'systemctl disable --now host-firewall' | sudo at now + 10 min
-sudo systemctl daemon-reload
-sudo systemctl enable --now host-firewall
-```
+1. Probelauf: dieselben Regeln, aber nichts wird verworfen; was die Firewall verwerfen *würde*, landet im Kernel-Log.
 
-Teste in einer neuen Sitzung durch den Tunnel, die Seiten im Browser mit Keycloak-Login und von außen einen veröffentlichten Port außer 80/443 (er muss in einen Timeout laufen). Danach den Job löschen (`sudo atq`, `sudo atrm <n>`). Das Prüfskript meldet die Firewall im Abschnitt „Host firewall“. Nach einer Änderung an `host-firewall.nft`: erneut kopieren und `sudo systemctl reload host-firewall`.
+    ```bash
+    cd /var/deploy/soda_scs_manager_deployment/00_custom_configs/host-firewall
+    sudo install -d /etc/nftables.d
+    sudo install -m 644 host-firewall.nft /etc/nftables.d/
+    sudo install -m 644 host-firewall.service /etc/systemd/system/
+    sudo nft -c -f /etc/nftables.d/host-firewall.nft    # Syntaxprüfung, ändert nichts
+    sed -e 's/policy drop;/policy accept;/' -e 's/^\( *\)ct status dnat drop$/\1ct status dnat counter/' \
+      /etc/nftables.d/host-firewall.nft | sudo nft -f -
+    ```
+
+    Mindestens 30 Minuten warten, die Seiten und SSH wie gewohnt nutzen, dann `sudo journalctl -k --since "-30min" | grep 'host-firewall .* drop:'`. Jede Zeile ist ein Paket, das verworfen worden wäre. Erwartet: nur Scans von unbekannten Adressen. Eine Zeile mit UDP 51820, `IN=wg0`, deiner eigenen Adresse oder einem Dienst, den ihr braucht: hier aufhören (`sudo nft delete table inet host_firewall`) und die Regeln korrigieren.
+
+2. Einschalten, mit zwei unabhängigen Rollbacks (`at` und ein systemd-Timer: einer reicht zum Zurücknehmen):
+
+    ```bash
+    echo 'systemctl disable --now host-firewall' | sudo at now + 10 min
+    sudo systemd-run --on-active=15min --unit=host-firewall-rollback /usr/bin/systemctl disable --now host-firewall
+    sudo systemctl daemon-reload
+    sudo systemctl enable --now host-firewall
+    ```
+
+3. Testen in einer **neuen** Sitzung durch den Tunnel, die Seiten im Browser mit Keycloak-Login und von außen einen veröffentlichten Port außer 80/443 (er muss in einen Timeout laufen); `sudo bash 01_scripts/global/prime-access-check.bash` (sein Abschnitt „Host firewall“ prüft, dass UDP 51820, `wg0` und Port 22 erlaubt bleiben). Erst dann beide Rollbacks aufheben: `sudo atq`, `sudo atrm <n>`, `sudo systemctl stop host-firewall-rollback.timer`.
+
+Verworfene Pakete stehen im Kernel-Log (einige pro Minute): `sudo journalctl -k | grep 'host-firewall .* drop:'`. Nach einer Änderung an `host-firewall.nft`: dieselben drei Schritte (Schritt 1 mit der neuen Datei).
 
 ## Weg A: Deployment und Submodule
 

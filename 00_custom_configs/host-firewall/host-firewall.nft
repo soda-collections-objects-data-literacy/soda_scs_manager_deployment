@@ -37,6 +37,9 @@ table inet host_firewall {
     # DHCP and DHCPv6 replies (dev VM).
     udp sport 67 udp dport 68 accept
     ip6 saddr fe80::/10 udp sport 547 udp dport 546 accept
+
+    # Everything else falls to the policy; a few per minute go to the kernel log.
+    limit rate 6/minute burst 10 packets log prefix "host-firewall input drop: " level info
   }
 
   chain forward {
@@ -49,6 +52,7 @@ table inet host_firewall {
     # From outside, Docker forwards only published ports on 80 and 443;
     # the original port counts, not the container port after DNAT.
     ct status dnat meta l4proto tcp ct original proto-dst @public_tcp return
+    ct status dnat limit rate 6/minute burst 10 packets log prefix "host-firewall forward drop: " level info
     ct status dnat drop
   }
 }
