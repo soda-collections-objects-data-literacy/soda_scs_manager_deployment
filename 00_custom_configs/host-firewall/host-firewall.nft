@@ -16,7 +16,8 @@ table inet host_firewall {
   }
 
   # Outside address and original port of a published container port that may
-  # pass besides 80/443. my.zsoda.de forwards to the project website's Varnish.
+  # pass besides 80/443. Without wildcard DNS, the Cloudron that serves
+  # zsoda.de and sammlungen.io proxies to the project website's Varnish.
   set forward_allow_v4 {
     type ipv4_addr . inet_service
     elements = { 23.88.75.61 . 3099 }

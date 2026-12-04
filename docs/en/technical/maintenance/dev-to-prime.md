@@ -241,7 +241,7 @@ Dev and Prime run the same host firewall: the nftables table `inet host_firewall
 | Chain | Rule |
 |---|---|
 | input (default drop) | allowed: `lo`, established connections, `wg0`, the Docker bridges (`docker0`, `br-*`: containers reach Keycloak through `host-gateway`), ICMP and ICMPv6, TCP 22 (on Prime the SSH guard then drops it outside `wg0`), TCP 80/443, UDP 51820, DHCP replies |
-| forward | a connection from outside that Docker forwards to a published port passes only when its original port is 80 or 443 (set `public_tcp`); every other published port (e.g. `0.0.0.0:8080` in a compose file) is unreachable from outside. Exceptions for one outside address and port go into the set `forward_allow_v4` (today: `my.zsoda.de`, which forwards to the project website's Varnish on 3099). Containers, the tunnel and the host itself still reach every port |
+| forward | a connection from outside that Docker forwards to a published port passes only when its original port is 80 or 443 (set `public_tcp`); every other published port (e.g. `0.0.0.0:8080` in a compose file) is unreachable from outside. Exceptions for one outside address and port go into the set `forward_allow_v4` (today: the Cloudron behind `zsoda.de` and `sammlungen.io`, which proxies to the project website's Varnish on 3099 because there is no wildcard DNS). Containers, the tunnel and the host itself still reach every port |
 
 A new host service that must be reachable from outside needs a rule in `host-firewall.nft` first.
 

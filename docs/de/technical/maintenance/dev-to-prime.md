@@ -241,7 +241,7 @@ Dev und Prime haben dieselbe Host-Firewall: die nftables-Tabelle `inet host_fire
 | Kette | Regel |
 |---|---|
 | input (Standard: verwerfen) | erlaubt: `lo`, bestehende Verbindungen, `wg0`, die Docker-Bridges (`docker0`, `br-*`: Container erreichen Keycloak über `host-gateway`), ICMP und ICMPv6, TCP 22 (auf Prime verwirft die SSH-Sperre es danach außerhalb von `wg0`), TCP 80/443, UDP 51820, DHCP-Antworten |
-| forward | eine Verbindung von außen, die Docker an einen veröffentlichten Port weiterleitet, kommt nur durch, wenn ihr ursprünglicher Port 80 oder 443 ist (Set `public_tcp`); jeder andere veröffentlichte Port (etwa `0.0.0.0:8080` in einer Compose-Datei) ist von außen nicht erreichbar. Ausnahmen für eine Adresse und einen Port von außen gehören ins Set `forward_allow_v4` (heute: `my.zsoda.de`, das auf den Varnish der Projekt-Website auf 3099 weiterleitet). Container, Tunnel und der Host selbst erreichen weiter jeden Port |
+| forward | eine Verbindung von außen, die Docker an einen veröffentlichten Port weiterleitet, kommt nur durch, wenn ihr ursprünglicher Port 80 oder 443 ist (Set `public_tcp`); jeder andere veröffentlichte Port (etwa `0.0.0.0:8080` in einer Compose-Datei) ist von außen nicht erreichbar. Ausnahmen für eine Adresse und einen Port von außen gehören ins Set `forward_allow_v4` (heute: die Cloudron hinter `zsoda.de` und `sammlungen.io`, die mangels Wildcard-DNS auf den Varnish der Projekt-Website auf 3099 weiterleitet). Container, Tunnel und der Host selbst erreichen weiter jeden Port |
 
 Ein neuer Host-Dienst, der von außen erreichbar sein muss, braucht zuerst eine Regel in `host-firewall.nft`.
 
