@@ -24,6 +24,9 @@ services:
     volumes:
       - sites:/opt/drupal/web/sites
       - private-files:/var/scs-manager
+    # Mount points of the Drive mounts; the fake mounter mounts nothing.
+    tmpfs:
+      - /mnt/nextcloud-mounts:mode=1777
     environment:
       MODE: development
       DEV_UID: ${SCS_MANAGER_DEV_UID:-1000}
@@ -41,6 +44,14 @@ services:
       DRUPAL_PROXY_ADDRESSES: 172.16.0.0/12|192.168.0.0/16|10.0.0.0/8
       REDIS_HOST: dev-manager--redis--cache
       SETTINGS_FILE: /opt/drupal/web/sites/default/settings.php
+      # fake_soda_scs_manager installs only where this is "1".
+      FAKE_SODA_SCS_MANAGER_ALLOWED: "1"
+      # The Drive mounter (rclone rc) of the fake services; no mounter runs here.
+      NEXTCLOUD_MOUNTER_RC_URL: https://mounter.fake.invalid
+      # Dummy credentials the fake services accept (JupyterHub, project mounts).
+      JUPYTERHUB_SCS_MANAGER_API_TOKEN: fake
+      NEXTCLOUD_PROJECT_MOUNT_USER: fake
+      NEXTCLOUD_PROJECT_MOUNT_APP_PASSWORD: fake
     networks:
       - default
       - reverse-proxy
