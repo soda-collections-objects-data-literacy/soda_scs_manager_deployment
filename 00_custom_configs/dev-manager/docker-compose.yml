@@ -1,5 +1,6 @@
-# dev-manager: an isolated SCS Manager for frontend development (dev hosts
-# only, never Prime). Own project, database, Redis and volumes; no service
+# dev-manager: an isolated SCS Manager for frontend development, on dev
+# hosts and on Prime (there behind a Keycloak login, docker-compose.sso.yml).
+# Own project, database, Redis and volumes; no service
 # credentials, so it cannot create anything in JupyterHub, WebProtégé, the
 # triplestore, MariaDB or Drive. The module fake_soda_scs_manager answers
 # those calls with canned data.

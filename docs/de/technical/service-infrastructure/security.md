@@ -12,6 +12,7 @@ diese Seite beschreibt nur die Maßnahmen.
 | [Host-Firewall](#host-firewall) | Dienste, die versehentlich offen sind: ein Container-Port, der auf allen Adressen veröffentlicht ist, ein neuer Dienst auf dem Host |
 | [Eingeschränkter Deploy-Schlüssel](#eingeschrankter-deploy-schlussel) | ein gestohlener oder missbrauchter Deploy-Schlüssel oder ein kompromittierter Dev-Host, der Prime übernimmt |
 | [Reverse Proxy (Traefik)](#reverse-proxy-traefik) | unverschlüsselter Verkehr, Anfragefluten und automatisierter Missbrauch, Admin-Werkzeuge ohne Login |
+| [dev-manager auf Prime](#dev-manager-auf-prime) | der Entwicklungs-Manager und sein Admin-Konto ohne Login erreichbar, Frontend-Tests, die Produktion oder echte Dienste berühren |
 | [Notzugang und Prüfungen](#notzugang-und-prufungen) | dass sich die Admins durch eine der Maßnahmen oben selbst aussperren |
 
 ## VPN (WireGuard)
@@ -119,6 +120,18 @@ Details: [Prime von Dev aus steuern](../maintenance/dev-to-prime.md#prime-von-de
 
 Details: [Traefik labels and commands](../knowledge-base/traefik-labels-and-commands.md),
 die Middlewares in der `docker-compose.yml` im Wurzelverzeichnis.
+
+## dev-manager auf Prime
+
+**Was es gibt**
+
+- Einen zweiten, abgeschotteten SCS Manager für die Frontend-Arbeit ([dev-manager](../initial-setup/dev-manager.md#auf-prime)): eigene Datenbank, eigenes Redis, eigene Volumes und Code-Klone, keine Zugangsdaten für irgendeinen Dienst.
+- Einen Keycloak-Login davor (oauth2-proxy): Nur die dafür genannten Realm-Rollen kommen durch (eine Rolle `dev-manager` für die Entwicklerinnen und Entwickler, die so keine Admin-Rechte brauchen), danach der Drupal-Login. Unter einem öffentlichen Namen startet das Skript ihn nicht ohne diesen Login.
+
+**Schützt gegen**
+
+- Dass das Development-Image (Debug-Ausgaben, keine Caches) und sein Admin-Konto ohne Login im Internet stehen.
+- Dass Frontend-Experimente den produktiven Manager berühren oder echte Dienste anlegen: Er hat auf beides keinen Zugriff.
 
 ## Notzugang und Prüfungen
 

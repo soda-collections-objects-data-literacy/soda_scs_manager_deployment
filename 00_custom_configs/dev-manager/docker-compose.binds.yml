@@ -1,10 +1,10 @@
-# Module and theme as host git clones, the same ones the main Manager binds in
-# development (docker-compose.development.yml). dev-manager.bash adds this file
-# only when both clones exist; otherwise the code comes from the image.
-# Paths are relative to this file's directory.
+# Module and theme as host git clones. dev-manager.bash adds this file only
+# when both directories exist and passes their absolute paths: by default the
+# clones the main Manager binds in development, on Prime the separate clones
+# named in dev-manager.env (DEV_MANAGER_MODULE_DIR, DEV_MANAGER_THEME_DIR).
 
 services:
   dev-manager--drupal--app:
     volumes:
-      - ../../scs-manager-stack/volumes/drupal-root/web/modules/custom/soda_scs_manager:/opt/drupal/web/modules/contrib/soda_scs_manager
-      - ../../scs-manager-stack/volumes/drupal-root/web/themes/custom/scs_custom_theme:/opt/drupal/web/themes/custom/scs_custom_theme
+      - ${DEV_MANAGER_MODULE_DIR:?set by dev-manager.bash}:/opt/drupal/web/modules/contrib/soda_scs_manager
+      - ${DEV_MANAGER_THEME_DIR:?set by dev-manager.bash}:/opt/drupal/web/themes/custom/scs_custom_theme

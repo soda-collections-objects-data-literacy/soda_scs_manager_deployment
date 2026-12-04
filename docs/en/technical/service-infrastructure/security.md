@@ -12,6 +12,7 @@ this page only describes the measures.
 | [Host firewall](#host-firewall) | services reachable by accident: a container port published on all addresses, a new daemon on the host |
 | [Restricted deploy key](#restricted-deploy-key) | a stolen or misused deploy key, or a compromised dev host, taking over Prime |
 | [Reverse proxy (Traefik)](#reverse-proxy-traefik) | unencrypted traffic, request floods and scripted abuse, unauthenticated access to admin tools |
+| [dev-manager on Prime](#dev-manager-on-prime) | the development Manager and its admin account reachable without login, frontend tests touching production or real services |
 | [Emergency entrance and checks](#emergency-entrance-and-checks) | locking out the admins through one of the measures above |
 
 ## VPN (WireGuard)
@@ -115,6 +116,18 @@ Details: [Steer Prime from dev](../maintenance/dev-to-prime.md#steer-prime-from-
 
 Details: [Traefik labels and commands](../knowledge-base/traefik-labels-and-commands.md),
 the middlewares in the root `docker-compose.yml`.
+
+## dev-manager on Prime
+
+**What exists**
+
+- A second, isolated SCS Manager for frontend work ([dev-manager](../initial-setup/dev-manager.md#on-prime)): its own database, Redis, volumes and code clones, and no credentials for any service.
+- A Keycloak login in front of it (oauth2-proxy): only the realm roles named for it get through (a role `dev-manager` for the developers, so they need no admin rights), then the Drupal login. Under a public name the start script refuses to run it without that login.
+
+**Protects against**
+
+- The development image (debug output, no caches) and its admin account facing the internet without a login.
+- Frontend experiments touching the production Manager or creating real services: it has no access to either.
 
 ## Emergency entrance and checks
 
