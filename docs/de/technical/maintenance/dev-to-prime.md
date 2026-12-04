@@ -180,7 +180,7 @@ Jeder Account, der sich per SSH anmeldet, muss in `AllowUsers` stehen und Prime 
 5. Prime: Anmeldungen nur aus dem Tunnel, mit Rücksetzer. Erst, wenn jeder Account, der sich per SSH anmeldet, seinen eigenen Peer hat und durch den Tunnel hineinkommt (siehe „Weiterer Benutzer“ unten); alle anderen sind ab hier ausgesperrt. Trag jeden dieser Accounts ein:
 
     ```bash
-    echo 'AllowUsers <Admin-User>@10.14.14.0/24 <Deploy-User>@10.14.14.0/24' | sudo tee /etc/ssh/sshd_config.d/10-wireguard-only.conf
+    printf '%s\n' 'PermitRootLogin no' 'AllowUsers <Admin-User>@10.14.14.0/24 <Deploy-User>@10.14.14.0/24' | sudo tee /etc/ssh/sshd_config.d/10-wireguard-only.conf
     sudo sshd -t
     echo 'rm -f /etc/ssh/sshd_config.d/10-wireguard-only.conf; systemctl try-reload-or-restart ssh' | sudo at now + 10 min
     sudo systemctl try-reload-or-restart ssh

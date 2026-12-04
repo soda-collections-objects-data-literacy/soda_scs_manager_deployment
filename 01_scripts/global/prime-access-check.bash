@@ -89,7 +89,7 @@ else
     if [ -z "$allow_users" ]; then
       fail "sshd: no AllowUsers, logins are accepted from every address SSH reaches"
     else
-      while IFS= read -r entry; do
+      while IFS= read -r entry || [ -n "$entry" ]; do
         if [[ "$entry" == *@* ]] && in_subnet "${entry#*@}"; then
           ok "sshd: AllowUsers $entry"
         else
@@ -237,7 +237,7 @@ elif [ ! -r "$keys" ]; then
   skip "$keys is not readable (missing, or run with sudo)"
 else
   count=0
-  while IFS= read -r line; do
+  while IFS= read -r line || [ -n "$line" ]; do
     case "$line" in ''|'#'*) continue ;; esac
     count=$((count + 1))
     label="$(awk '{ print $NF }' <<<"$line")"

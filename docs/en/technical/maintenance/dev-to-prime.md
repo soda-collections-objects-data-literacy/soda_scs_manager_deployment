@@ -180,7 +180,7 @@ Every account that logs in over SSH must be in `AllowUsers` and reach Prime thro
 5. Prime: logins only from the tunnel, with rollback. Only when every account that logs in over SSH has its own peer and works through the tunnel (see "Another user" below); anyone else is locked out from here on. List every such account:
 
     ```bash
-    echo 'AllowUsers <admin user>@10.14.14.0/24 <deploy user>@10.14.14.0/24' | sudo tee /etc/ssh/sshd_config.d/10-wireguard-only.conf
+    printf '%s\n' 'PermitRootLogin no' 'AllowUsers <admin user>@10.14.14.0/24 <deploy user>@10.14.14.0/24' | sudo tee /etc/ssh/sshd_config.d/10-wireguard-only.conf
     sudo sshd -t
     echo 'rm -f /etc/ssh/sshd_config.d/10-wireguard-only.conf; systemctl try-reload-or-restart ssh' | sudo at now + 10 min
     sudo systemctl try-reload-or-restart ssh
