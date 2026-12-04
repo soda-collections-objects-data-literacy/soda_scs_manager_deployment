@@ -214,7 +214,7 @@ sudo install -o root -g root -m 755 \
 sudo apt install zip qrencode    # optional: zip statt tar.gz, ein QR-Code für die Handy-Apps
 ```
 
-1. Prime: `sudo scs-wg-peer add <Login>` (ein zweites Gerät: `sudo scs-wg-peer add <Login>-laptop --user <Login>`). Das Skript nimmt die nächste freie Adresse, trägt den Peer im laufenden Betrieb (ohne Tunnel-Neustart) und mit Preshared Key in `wg0.conf` ein, ergänzt `<Login>@10.14.14.0/24` in `AllowUsers`, sobald es diese Datei gibt, und legt eine Zip mit `wg-prime.conf` (und `wg-prime.png`) in `/root/wg-peers/` ab.
+1. Prime: `sudo scs-wg-peer add <Login>` (ein zweites Gerät: `sudo scs-wg-peer add <Login>-laptop --user <Login>`). Das Skript nimmt die nächste freie Adresse, trägt den Peer im laufenden Betrieb (ohne Tunnel-Neustart) und mit Preshared Key in `wg0.conf` ein, ergänzt `<Login>@10.14.14.0/24` in `AllowUsers`, sobald es diese Datei gibt, und legt eine Zip mit `wg-prime.conf`, `wg-prime.png` und `LIESMICH-README.txt` (Einrichtung je System, Test mit dem Fingerabdruck des Host-Schlüssels, was bei Verlust zu tun ist) in `/root/wg-peers/` ab.
 2. Die Zip enthält den privaten Schlüssel des Geräts: persönlich oder über einen Ende-zu-Ende-verschlüsselten Messenger übergeben, nie per einfacher Mail, danach auf Prime löschen (`sudo rm /root/wg-peers/<Datei>`).
 3. Prime: `from="10.14.14.<n>"` vor die Schlüssel des Benutzers in seiner `authorized_keys` (mehrere Geräte: `from="10.14.14.3,10.14.14.6"`).
 4. Der Benutzer importiert `wg-prime.conf` (WireGuard-App: „Tunnel aus Datei importieren“ oder QR-Code scannen; Linux: nach `/etc/wireguard/`, dann `sudo systemctl enable --now wg-quick@wg-prime`) und ruft `ssh <Login>@10.14.14.1` auf. `sudo scs-wg-peer list` zeigt den letzten Handshake.

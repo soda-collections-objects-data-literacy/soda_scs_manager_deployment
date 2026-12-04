@@ -127,6 +127,90 @@ allowusers_remove() {
   fi
 }
 
+host_fingerprint() {
+  ssh-keygen -lf "${WG_PEER_HOSTKEY:-/etc/ssh/ssh_host_ed25519_key.pub}" 2>/dev/null | awk '{ print $2 }'
+}
+
+# Instructions for the person who gets the archive (German, short English part).
+write_readme() {
+  local file="$1" name="$2" ip="$3" login="$4" hub="${NET_PREFIX}.${HUB_HOST}" fp
+  fp="$(host_fingerprint)"
+  fp="${fp:-(beim Administrator erfragen / ask the administrator)}"
+  cat >"$file" <<EOF
+VPN-Zugang zu Prime (SODa SCS) – ${name}
+=========================================
+
+Dieses Archiv ist dein persönlicher Schlüssel zum internen Netz von Prime.
+Gib es nicht weiter, leg es nicht in Cloud-Ordner und lösche es, sobald der
+Tunnel eingerichtet ist. Ein Archiv gilt für genau ein Gerät.
+
+Inhalt
+  wg-prime.conf   Tunnel-Konfiguration (enthält deinen privaten Schlüssel)
+  wg-prime.png    dieselbe Konfiguration als QR-Code (für Handy-Apps)
+
+Deine Daten
+  Tunnel-Adresse:  ${ip}
+  Prime im Tunnel: ${hub}
+  SSH-Login:       ${login}
+
+1. WireGuard installieren und Tunnel importieren
+   Windows, macOS: WireGuard von https://www.wireguard.com/install/ installieren,
+     "Tunnel aus Datei importieren" -> wg-prime.conf -> "Aktivieren".
+   Android, iOS: WireGuard-App aus dem Store, "+" -> "QR-Code scannen" -> wg-prime.png.
+   Linux (Debian/Ubuntu):
+     sudo apt install wireguard
+     sudo install -m 600 wg-prime.conf /etc/wireguard/wg-prime.conf
+     sudo systemctl enable --now wg-quick@wg-prime     # startet auch nach jedem Neustart
+
+   Nur Verbindungen zu Prime laufen durch den Tunnel; dein übriger
+   Internetverkehr bleibt, wie er ist.
+
+2. Testen
+     ping ${hub}
+     ssh ${login}@${hub}
+   Beim ersten Verbinden fragt SSH nach dem Host-Schlüssel. Er muss so lauten:
+     ED25519 ${fp}
+   Stimmt er nicht, brich ab ("no") und melde dich beim Administrator.
+
+3. SSH-Konfiguration anpassen (optional, empfohlen)
+   In ~/.ssh/config (Windows: C:\\Users\\<Name>\\.ssh\\config):
+     Host prime
+       HostName ${hub}
+       User ${login}
+   Danach reicht: ssh prime
+   Ab jetzt nimmt Prime SSH nur noch durch den Tunnel an; die öffentliche
+   Adresse funktioniert für SSH nicht mehr. Webseiten (https) sind davon
+   nicht betroffen.
+
+4. Archiv löschen
+   Wenn der Tunnel läuft: dieses Archiv und die entpackten Dateien löschen
+   (auch aus Downloads, Messenger-Anhängen und dem Papierkorb). Die App bzw.
+   /etc/wireguard hat die Konfiguration gespeichert.
+
+Wenn etwas nicht geht
+  - Tunnel aktiv? (App zeigt "Aktiv"; Linux: sudo wg show -> "latest handshake")
+  - Kein Handshake: Manche Firmen- oder Hotel-Netze sperren UDP-Port 51820.
+    Probier ein anderes Netz (z. B. Handy-Hotspot) und sag dem Administrator Bescheid.
+  - "Permission denied": dein SSH-Schlüssel ist für diese Tunnel-Adresse
+    noch nicht freigeschaltet – Administrator fragen.
+
+Gerät verloren, gestohlen oder neu aufgesetzt?
+  Sofort dem Administrator melden. Er sperrt den Zugang (scs-wg-peer remove
+  ${name}) und stellt bei Bedarf ein neues Archiv aus.
+
+-------------------------------------------------------------------------------
+English, short
+  1. Install WireGuard (https://www.wireguard.com/install/), import wg-prime.conf
+     (phone: scan wg-prime.png), activate the tunnel. Linux: see the commands above.
+  2. Test: ping ${hub}, then ssh ${login}@${hub}.
+     The host key must read: ED25519 ${fp}
+  3. Optional ~/.ssh/config: Host prime / HostName ${hub} / User ${login}.
+     SSH to Prime works only through the tunnel from now on.
+  4. Delete this archive once the tunnel works. It is your private key: never
+     share it. Lost or reinstalled device: tell the administrator right away.
+EOF
+}
+
 default_endpoint() {
   ip -4 route get 1.1.1.1 2>/dev/null | awk '{ for (i = 1; i < NF; i++) if ($i == "src") { print $(i + 1); exit } }'
 }
@@ -198,6 +282,7 @@ EOF
   else
     echo "qrencode not installed: no QR code (apt install qrencode)"
   fi
+  write_readme "$work/$name/LIESMICH-README.txt" "$name" "$ip" "$login"
 
   mkdir -p "$OUT_DIR"
   chmod 700 "$OUT_DIR"
